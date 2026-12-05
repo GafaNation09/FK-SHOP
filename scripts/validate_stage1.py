@@ -302,12 +302,12 @@ def main() -> None:
                       f"Brand link needs an accessible name: {page_name}")
             assert_ok(bool((image.get("alt") or "").strip()),
                       f"Logo needs meaningful alternative text: {page_name}")
-            assert_ok(image.get("width") == "1536" and image.get("height") == "1024",
+            assert_ok(image.get("width") == "1600" and image.get("height") == "1583",
                       f"Logo needs intrinsic source dimensions: {page_name}")
             expected_src = (
-                "../img/knit-crochet-by-faith-logo.png"
+                "../img/knit-crochet-by-faith-logo.jpeg"
                 if page_path.parent.name == "admin"
-                else "img/knit-crochet-by-faith-logo.png"
+                else "img/knit-crochet-by-faith-logo.jpeg"
             )
             assert_ok(image.get("src") == expected_src,
                       f"Unexpected or remote logo source in {page_name}: {image.get('src')}")
@@ -321,7 +321,7 @@ def main() -> None:
             logo_count += 1
     assert_ok(logo_count == 21, f"Expected all 21 public/account/Admin logo placements, found {logo_count}")
     brand_css = (ROOT / "MultiShop" / "css" / "brand-foundation.css").read_text()
-    assert_ok("aspect-ratio: 3 / 2;" in brand_css and "object-fit: contain;" in brand_css
+    assert_ok("aspect-ratio: 1600 / 1583;" in brand_css and "object-fit: contain;" in brand_css
               and "height: auto;" in brand_css,
               "Logo CSS must preserve the source aspect ratio and show the complete image")
     account_doc = html.fromstring((ROOT / "MultiShop/account.html").read_text())

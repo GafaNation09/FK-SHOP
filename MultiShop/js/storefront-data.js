@@ -46,8 +46,10 @@
             : productOrSlug;
         if (!slug) return 'detail.html';
         const base = document.querySelector('base')?.href || new URL('.', window.location.href).href;
-        const netlifyHost = String(window.location.hostname || '').toLowerCase().endsWith('.netlify.app');
-        if (!netlifyHost) {
+        const hostname = String(window.location.hostname || '').toLowerCase();
+        const netlifyHost = hostname.endsWith('.netlify.app');
+        const officialHost = hostname === 'knitcrochetbyfaith.co.ke' || hostname === 'www.knitcrochetbyfaith.co.ke';
+        if (!netlifyHost && !officialHost) {
             const queryUrl = new URL('detail.html', base);
             queryUrl.searchParams.set('product', String(slug));
             return queryUrl.pathname + queryUrl.search;

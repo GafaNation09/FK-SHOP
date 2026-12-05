@@ -60,6 +60,9 @@ assert.equal(cleanStaticRoute.api.productUrl('static-demo'), '/multishop/detail.
 const cleanNetlifyRoute = await runLoader(null, { status: 'unconfigured' }, 'fkshopping.netlify.app', '/multishop/product/example-item');
 assert.equal(cleanNetlifyRoute.data.categories.length, 7, 'Netlify clean product paths must load the shared catalog base');
 assert.equal(cleanNetlifyRoute.api.productUrl('netlify-demo'), '/multishop/product/netlify-demo');
+const cleanOfficialRoute = await runLoader(null, { status: 'unconfigured' }, 'knitcrochetbyfaith.co.ke', '/multishop/product/example-item');
+assert.equal(cleanOfficialRoute.data.categories.length, 7, 'official-domain clean product paths must load the shared catalog base');
+assert.equal(cleanOfficialRoute.api.productUrl('official-demo'), '/multishop/product/official-demo');
 
 const liveResult = await runLoader(clientFor({
   product_categories: [{ id: 'cat-1', name: 'Bags', slug: 'bags', is_active: true, sort_order: 1 }],

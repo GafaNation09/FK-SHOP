@@ -52,6 +52,8 @@ function jsonForScript(value) {
     return JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
 }
 
+const SITE_ORIGIN = 'https://knitcrochetbyfaith.co.ke';
+
 export const config = {
     path: '/multishop/product/:slug',
     method: 'GET'
@@ -102,7 +104,7 @@ export default async function productPage(request, context) {
         if (!product) product = await lookup('attributes', 'cs.' + JSON.stringify({ previousSlugs: [slug] }));
         if (!product) return withHeaders(404, '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Product not found | Knit&amp;Crochet by Faith</title></head><body><h1>Product not found</h1><p>This product is not currently published.</p><a href="/multishop/shop.html">Browse the shop</a></body></html>');
 
-        const canonical = new URL('/multishop/product/' + encodeURIComponent(product.slug || slug), origin).toString();
+        const canonical = new URL('/multishop/product/' + encodeURIComponent(product.slug || slug), SITE_ORIGIN).toString();
         if (product.slug && product.slug !== slug) {
             return withHeaders(301, '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Product moved | Knit&amp;Crochet by Faith</title></head><body><a href="' + htmlEscape(canonical) + '">Continue to the current product page</a></body></html>', {
                 Location: canonical,
@@ -148,7 +150,17 @@ export default async function productPage(request, context) {
         html = replaceElementById(html, 'product-twitter-title', '<meta id="product-twitter-title" name="twitter:title" content="' + htmlEscape(title) + '">');
         html = replaceElementById(html, 'product-twitter-description', '<meta id="product-twitter-description" name="twitter:description" content="' + htmlEscape(description) + '">');
         if (image) html = setHeadElement(html, 'product-twitter-image', '<meta id="product-twitter-image" name="twitter:image" content="' + htmlEscape(image) + '">');
-        const schemaTag = '<script id="product-jsonld" type="application/ld+json">' + jsonForScript(pageSchema) + '</script>';
+        const breadcrumbSchema = {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_ORIGIN + '/multishop/' },
+                { '@type': 'ListItem', position: 2, name: 'Shop', item: SITE_ORIGIN + '/multishop/shop.html' },
+                { '@type': 'ListItem', position: 3, name: plainText(product.name || 'Product', 180), item: canonical }
+            ]
+        };
+        const schemaTag = '<script id="product-jsonld" type="application/ld+json">' + jsonForScript(pageSchema) + '</script>' +
+            '<script id="product-breadcrumb-jsonld" type="application/ld+json">' + jsonForScript(breadcrumbSchema) + '</script>';
         html = html.replace(/<\/head>/i, schemaTag + '</head>');
         return withHeaders(200, html, {
             'Netlify-CDN-Cache-Control': 'public, s-maxage=300, stale-while-revalidate=300'
