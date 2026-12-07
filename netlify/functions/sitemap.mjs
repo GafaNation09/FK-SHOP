@@ -1,7 +1,7 @@
 /* Dynamic sitemap: fixed verified public routes plus currently published products only. */
 'use strict';
 
-const SITE_ORIGIN = 'https://knitcrochetbyfaith.co.ke';
+const SITE_ORIGIN = 'https://fkshopping.netlify.app';
 const PUBLIC_PATHS = ['/multishop/', '/multishop/shop.html', '/multishop/contact.html', '/multishop/faq.html', '/multishop/help.html'];
 
 function xmlEscape(value) {

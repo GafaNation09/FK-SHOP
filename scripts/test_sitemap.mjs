@@ -22,23 +22,23 @@ try {
     return new Response(JSON.stringify(pages.shift() || []), { status: 200 });
   };
   pages = [[{ slug: 'published-crochet-bag' }]];
-  const response = await sitemapModule.default(new Request('https://knitcrochetbyfaith.co.ke/sitemap.xml'));
+  const response = await sitemapModule.default(new Request('https://fkshopping.netlify.app/sitemap.xml'));
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /application\/xml/);
   const xml = await response.text();
-  assert.match(xml, /https:\/\/knitcrochetbyfaith\.co\.ke\/multishop\//);
-  assert.match(xml, /https:\/\/knitcrochetbyfaith\.co\.ke\/multishop\/product\/published-crochet-bag/);
+  assert.match(xml, /https:\/\/fkshopping\.netlify\.app\/multishop\//);
+  assert.match(xml, /https:\/\/fkshopping\.netlify\.app\/multishop\/product\/published-crochet-bag/);
   assert.doesNotMatch(xml, /account\.html|cart\.html|checkout\.html|wishlist\.html|admin/);
   assert.equal(calls.filter((call) => call.url.pathname === '/rest/v1/products').length, 1);
 
   calls = [];
   pages = [[]];
-  const empty = await sitemapModule.default(new Request('https://knitcrochetbyfaith.co.ke/sitemap.xml'));
+  const empty = await sitemapModule.default(new Request('https://fkshopping.netlify.app/sitemap.xml'));
   const emptyXml = await empty.text();
   assert.equal(empty.status, 200);
   assert.doesNotMatch(emptyXml, /\/product\//, 'empty live catalog must not fabricate product URLs');
 
-  const denied = await sitemapModule.default(new Request('https://knitcrochetbyfaith.co.ke/sitemap.xml', { method: 'POST' }));
+  const denied = await sitemapModule.default(new Request('https://fkshopping.netlify.app/sitemap.xml', { method: 'POST' }));
   assert.equal(denied.status, 405);
 } finally {
   globalThis.fetch = originalFetch;

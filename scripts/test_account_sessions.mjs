@@ -53,7 +53,7 @@ async function loadAccount({ session = null, membership = null, membershipError 
     const signout = createElement({ hidden: true });
     const googleAuth = createElement({ hidden: true });
     const googleButton = createElement();
-    const url = new URL('https://knitcrochetbyfaith.co.ke/multishop/account.html' + search);
+    const url = new URL('https://fkshopping.netlify.app/multishop/account.html' + search);
     const redirects = [];
     const oauthCalls = [];
     const location = {
@@ -190,14 +190,14 @@ assert.match(smtpRecovery.status.textContent, /could not send this email through
 const signupRedirect = await loadAccount();
 signupRedirect.forms.signup.values = { email: 'customer@example.test', password: 'A sufficiently long password!', confirmPassword: 'A sufficiently long password!', fullName: 'Test Customer' };
 await signupRedirect.forms.signup.listeners.submit({ preventDefault() {} });
-assert.equal(signupRedirect.signUpCalls[0].options.emailRedirectTo, 'https://knitcrochetbyfaith.co.ke/multishop/account.html?confirmed=1', 'signup confirmation must target the official account callback');
+assert.equal(signupRedirect.signUpCalls[0].options.emailRedirectTo, 'https://fkshopping.netlify.app/multishop/account.html?confirmed=1', 'signup confirmation must target the production account callback');
 assert.doesNotMatch(signupRedirect.signUpCalls[0].options.emailRedirectTo, /localhost|127\.0\.0\.1/);
 assert.match(signupRedirect.status.textContent, /does not confirm that the email was delivered/i, 'accepted signup must not be reported as proven delivery');
 
 const recoveryRedirect = await loadAccount();
 recoveryRedirect.forms.recovery.values = { email: 'customer@example.test' };
 await recoveryRedirect.forms.recovery.listeners.submit({ preventDefault() {} });
-assert.equal(recoveryRedirect.recoveryCalls[0].options.redirectTo, 'https://knitcrochetbyfaith.co.ke/multishop/account.html?flow=recovery', 'password recovery must target the official account callback');
+assert.equal(recoveryRedirect.recoveryCalls[0].options.redirectTo, 'https://fkshopping.netlify.app/multishop/account.html?flow=recovery', 'password recovery must target the production account callback');
 assert.doesNotMatch(recoveryRedirect.recoveryCalls[0].options.redirectTo, /localhost|127\.0\.0\.1/);
 assert.match(recoveryRedirect.status.textContent, /does not confirm email delivery/i, 'accepted recovery must not be reported as proven delivery');
 
@@ -205,7 +205,7 @@ const googleGuest = await loadAccount({ googleEnabled: true });
 assert.equal(googleGuest.googleAuth.hidden, false, 'Google OAuth is offered when the provider is enabled');
 await googleGuest.googleButton.listeners.click();
 assert.equal(googleGuest.oauthCalls[0].provider, 'google');
-assert.equal(googleGuest.oauthCalls[0].options.redirectTo, 'https://knitcrochetbyfaith.co.ke/multishop/account.html?oauth=google');
+assert.equal(googleGuest.oauthCalls[0].options.redirectTo, 'https://fkshopping.netlify.app/multishop/account.html?oauth=google');
 assert.equal(googleGuest.oauthCalls[0].options.queryParams.prompt, 'select_account');
 
 const oauthFailure = await loadAccount({ search: '?oauth=google&error=access_denied&error_description=cancelled' });
@@ -231,7 +231,7 @@ assert.equal(customer.redirects.length, 0, 'a customer must never be routed to a
 
 const adminSession = { user: { id: 'admin-1', email_confirmed_at: '2026-01-01T00:00:00Z' } };
 const admin = await loadAccount({ session: adminSession, membership: { role: 'super_admin', status: 'active' } });
-assert.deepEqual(admin.redirects, [['replace', 'https://knitcrochetbyfaith.co.ke/multishop/admin/']], 'an active administrator session should route directly to the dashboard');
+assert.deepEqual(admin.redirects, [['replace', 'https://fkshopping.netlify.app/multishop/admin/']], 'an active administrator session should route directly to the dashboard');
 
 const unconfirmedAdmin = await loadAccount({ session: { user: { id: 'unconfirmed-admin' } }, membership: { role: 'super_admin', status: 'active' } });
 assert.equal(unconfirmedAdmin.redirects.length, 0, 'an unconfirmed identity must not route to the admin dashboard');
@@ -240,7 +240,7 @@ assert.equal(unconfirmedAdmin.signout.hidden, false, 'an unconfirmed session sho
 
 const adminLogin = await loadAccount({ membership: { role: 'admin', status: 'active' }, loginSession: adminSession });
 await adminLogin.forms.signin.listeners.submit({ preventDefault() {} });
-assert.deepEqual(adminLogin.redirects, [['replace', 'https://knitcrochetbyfaith.co.ke/multishop/admin/']], 'an administrator signing in through the customer form should route to the dashboard');
+assert.deepEqual(adminLogin.redirects, [['replace', 'https://fkshopping.netlify.app/multishop/admin/']], 'an administrator signing in through the customer form should route to the dashboard');
 
 const recovering = await loadAccount({ session: customerSession, search: '?flow=recovery' });
 assert.equal(recovering.guestCard.hidden, false, 'password-recovery form must remain visible in recovery mode');
