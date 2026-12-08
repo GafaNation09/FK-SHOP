@@ -27,6 +27,47 @@ function replaceElementById(html, id, replacement) {
     return html.replace(pattern, replacement);
 }
 
+function replaceElementInnerByAttribute(html, attribute, replacement) {
+    const escapedAttribute = attribute.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const openingPattern = new RegExp('<([a-z][a-z0-9:-]*)\\b(?=[^>]*\\b' + escapedAttribute + '(?:\\s|=|>))[^>]*>', 'i');
+    const opening = openingPattern.exec(html);
+    if (!opening) return html;
+    const tagName = opening[1];
+    const tokens = new RegExp('</?' + tagName + '\\b[^>]*>', 'gi');
+    tokens.lastIndex = opening.index + opening[0].length;
+    let depth = 1;
+    let closingIndex = -1;
+    let token;
+    while ((token = tokens.exec(html))) {
+        if (token[0].startsWith('</')) depth -= 1;
+        else if (!token[0].trimEnd().endsWith('/>')) depth += 1;
+        if (depth === 0) {
+            closingIndex = token.index;
+            break;
+        }
+    }
+    if (closingIndex < 0) return html;
+    return html.slice(0, opening.index + opening[0].length) + replacement + html.slice(closingIndex);
+}
+
+function replaceElementTextByAttribute(html, attribute, value) {
+    return replaceElementInnerByAttribute(html, attribute, htmlEscape(value));
+}
+
+function setHiddenByAttribute(html, attribute, hidden) {
+    const escapedAttribute = attribute.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp('<([a-z][a-z0-9:-]*)\\b(?=[^>]*\\b' + escapedAttribute + '(?:\\s|=|>))[^>]*>', 'i');
+    const match = pattern.exec(html);
+    if (!match) return html;
+    let replacement = match[0];
+    if (hidden) {
+        if (!/\shidden(?:\s|>)/i.test(replacement)) replacement = replacement.slice(0, -1) + ' hidden>';
+    } else {
+        replacement = replacement.replace(/\s+hidden(?=\s|>)/i, '');
+    }
+    return html.slice(0, match.index) + replacement + html.slice(match.index + match[0].length);
+}
+
 function setHeadElement(html, id, replacement) {
     const updated = replaceElementById(html, id, replacement);
     if (updated !== html) return updated;
@@ -114,17 +155,36 @@ export default async function productPage(request, context) {
         const htmlResponse = await fetch(new URL('/multishop/detail.html', origin), { headers: { Accept: 'text/html' } });
         if (!htmlResponse.ok) throw new Error('Product page template is unavailable.');
         let html = await htmlResponse.text();
-        const title = plainText(product.name || 'Product', 180) + ' | Knit&Crochet by Faith';
+        const productName = plainText(product.name || 'Product', 180);
+        const title = productName + ' | Knit&Crochet by Faith';
         const description = plainText(product.short_description || product.description || 'View this handmade product from Knit&Crochet by Faith.', 300);
+        const bodyDescription = plainText(product.description || product.short_description || 'View this handmade product from Knit&Crochet by Faith.', 3000);
         const image = getImage(product, origin);
+        const categoryName = plainText(product.product_categories && product.product_categories.name || '', 160);
+        const availabilityLabels = {
+            available: 'Available',
+            in_stock: 'In stock',
+            limited_stock: 'Limited stock',
+            contact_for_availability: 'Contact to confirm availability',
+            out_of_stock: 'Out of stock',
+            made_to_order: 'Made to order',
+            to_be_confirmed: 'Availability to be confirmed'
+        };
+        const availability = availabilityLabels[product.availability_status] || plainText(String(product.availability_status || '').replace(/[_-]+/g, ' '), 100) || 'Availability to be confirmed';
+        const numericPrice = Number(product.base_price_kes);
+        const bodyPrice = product.requires_quote
+            ? 'Price by quotation'
+            : product.base_price_kes !== null && product.base_price_kes !== undefined && Number.isFinite(numericPrice) && numericPrice >= 0
+                ? 'KES ' + new Intl.NumberFormat('en-KE', { maximumFractionDigits: 0 }).format(numericPrice)
+                : 'Price to be confirmed';
         const pageSchema = {
             '@context': 'https://schema.org',
             '@type': 'Product',
-            name: plainText(product.name || 'Product', 180),
+            name: productName,
             description: description,
             image: image ? [image] : undefined,
-            category: product.product_categories && product.product_categories.name || undefined,
-            brand: { '@type': 'Brand', name: 'Knit&Crochet by Faith' },
+            category: categoryName || undefined,
+            brand: { '@type': 'Brand', name: 'Knit and Crochet by Faith' },
             url: canonical
         };
         const price = product.base_price_kes;
@@ -148,6 +208,22 @@ export default async function productPage(request, context) {
         html = replaceElementById(html, 'product-twitter-title', '<meta id="product-twitter-title" name="twitter:title" content="' + htmlEscape(title) + '">');
         html = replaceElementById(html, 'product-twitter-description', '<meta id="product-twitter-description" name="twitter:description" content="' + htmlEscape(description) + '">');
         if (image) html = setHeadElement(html, 'product-twitter-image', '<meta id="product-twitter-image" name="twitter:image" content="' + htmlEscape(image) + '">');
+        if (image) {
+            html = setHeadElement(html, 'product-og-image-alt', '<meta id="product-og-image-alt" property="og:image:alt" content="' + htmlEscape(productName + ' handmade crochet product') + '">');
+            html = setHeadElement(html, 'product-twitter-image-alt', '<meta id="product-twitter-image-alt" name="twitter:image:alt" content="' + htmlEscape(productName + ' handmade crochet product') + '">');
+        }
+        html = replaceElementTextByAttribute(html, 'data-detail-name', productName);
+        html = replaceElementTextByAttribute(html, 'data-detail-description', bodyDescription);
+        html = replaceElementTextByAttribute(html, 'data-detail-price', bodyPrice);
+        html = replaceElementTextByAttribute(html, 'data-detail-availability', availability);
+        if (categoryName) html = replaceElementTextByAttribute(html, 'data-detail-category', categoryName);
+        html = replaceElementTextByAttribute(html, 'data-detail-breadcrumb-product', productName);
+        html = setHiddenByAttribute(html, 'data-detail-content', false);
+        html = setHiddenByAttribute(html, 'data-detail-empty', true);
+        if (image) {
+            const imageMarkup = '<img class="img-fluid w-100" src="' + htmlEscape(image) + '" alt="' + htmlEscape(productName + ' handmade crochet product') + '" loading="eager" decoding="async">';
+            html = replaceElementInnerByAttribute(html, 'data-detail-image', imageMarkup);
+        }
         const schemaTag = '<script id="product-jsonld" type="application/ld+json">' + jsonForScript(pageSchema) + '</script>';
         html = html.replace(/<\/head>/i, schemaTag + '</head>');
         return withHeaders(200, html, {
