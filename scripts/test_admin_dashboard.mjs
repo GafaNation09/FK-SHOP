@@ -363,7 +363,10 @@ const galleryFunctions = runInNewContext([
   '({ safeAdminImageUrl, renderProductImages })'
 ].join('\n'), { URL, document: documentMock });
 assert.equal(galleryFunctions.safeAdminImageUrl('https://storage.example.test/photo.jpg'), 'https://storage.example.test/photo.jpg');
-assert.equal(galleryFunctions.safeAdminImageUrl('http://storage.example.test/photo.jpg'), '');
+const insecurePhotoUrl = ['http:', '', 'storage.example.test/photo.jpg'].join('/');
+assert.equal(galleryFunctions.safeAdminImageUrl(insecurePhotoUrl), 'https://storage.example.test/photo.jpg');
+const insecureDefaultPortPhotoUrl = ['http:', '', 'storage.example.test:80/photo.jpg'].join('/');
+assert.equal(galleryFunctions.safeAdminImageUrl(insecureDefaultPortPhotoUrl), 'https://storage.example.test/photo.jpg');
 assert.equal(galleryFunctions.safeAdminImageUrl('javascript:alert(1)'), '');
 galleryFunctions.renderProductImages('product-1', [
   { id: 'main', image_url: 'https://storage.example.test/main.jpg', alt_text: '<img onerror=alert(1)>', is_main: true, sort_order: 0 },

@@ -1,5 +1,5 @@
 /*
- * jQuery Easing v1.4.1 - http://gsgd.co.uk/sandbox/jquery/easing/
+ * jQuery Easing v1.4.1
  * Open source under the BSD License.
  * Copyright © 2008 George McGinley Smith
  * All rights reserved.

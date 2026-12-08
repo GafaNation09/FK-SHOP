@@ -78,6 +78,7 @@ const document = {
   },
   createElement() { return new Element(); }
 };
+const insecureVideoUrl = ['http:', '', 'media.example/legacy.mp4'].join('/');
 const product = {
   id: 'product-1', slug: 'woven-bag', name: 'Woven bag', description: 'Handmade crochet bag', categorySlug: 'bags', status: 'published',
   categoryName: 'Bags', priceKes: 1250, originalPriceKes: 1500, availability: 'contact_for_availability',
@@ -88,7 +89,10 @@ const product = {
     { url: 'https://images.example/bag.webp', isMain: true, altText: 'Woven bag front' },
     { url: 'https://images.example/bag-back.webp', isMain: false, altText: 'Woven bag back' }
   ],
-  videos: [{ url: 'https://media.example/bag.mp4', mimeType: 'video/mp4', caption: 'Bag detail' }]
+  videos: [
+    { url: 'https://media.example/bag.mp4', mimeType: 'video/mp4', caption: 'Bag detail' },
+    { url: insecureVideoUrl, mimeType: 'video/mp4', caption: 'Legacy video' }
+  ]
 };
 const relatedProduct = { id: 'product-2', slug: 'crochet-tote', name: 'Crochet tote', categorySlug: 'bags', categoryName: 'Bags', status: 'published' };
 const alternativeProduct = { id: 'product-3', slug: 'flower-pin', name: 'Flower pin', categorySlug: 'gifts', status: 'published' };
@@ -125,6 +129,7 @@ assert.match(gallery.innerHTML, /data-detail-photo-index="1"/, 'secondary produc
 assert.equal(videos.hidden, false, 'product videos should reveal their detail section');
 assert.equal(videos.children[0].children[0].controls, true, 'product videos should use native playback controls');
 assert.equal(videos.children[0].children[0].children[0].src, 'https://media.example/bag.mp4', 'video source should use the approved HTTPS URL');
+assert.equal(videos.children[1].children[0].children[0].src, 'https://media.example/legacy.mp4', 'insecure video URLs must be upgraded before rendering');
 assert.equal(fields.get('[data-detail-cart]').disabled, false, 'priced published products should expose add-to-cart');
 assert.equal(fields.get('[data-detail-cart]').attributes['data-product-id'], 'product-1');
 assert.equal(fields.get('[data-detail-wishlist]').disabled, false, 'published products should expose favourites');

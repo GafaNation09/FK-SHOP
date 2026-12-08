@@ -1,1 +1,5 @@
+# Canonical HTTPS apex domain.
+http://knitcrochetbyfaith.co.ke/* https://knitcrochetbyfaith.co.ke/:splat 301!
+http://www.knitcrochetbyfaith.co.ke/* https://knitcrochetbyfaith.co.ke/:splat 301!
+https://www.knitcrochetbyfaith.co.ke/* https://knitcrochetbyfaith.co.ke/:splat 301!
 / /multishop/index.html 301!

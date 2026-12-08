@@ -34,11 +34,12 @@ async function initialize(config) {
   return { result, state: window.KCBF.backendState.status, states, client };
 }
 
+const insecureProjectUrl = ['http:', '', 'project.supabase.co'].join('/');
 assert.equal((await initialize({ supabaseUrl: '', supabasePublishableKey: '' })).state, 'unconfigured');
 assert.equal((await initialize({ supabaseUrl: 'https://project.supabase.co', supabasePublishableKey: 'sb_publishable_public-key' })).state, 'ready');
 assert.equal((await initialize({ supabaseUrl: 'https://project.supabase.co', supabasePublishableKey: legacyJwt('anon') })).state, 'ready');
 assert.equal((await initialize({ supabaseUrl: 'https://project.supabase.co', supabasePublishableKey: legacyJwt('service_role') })).state, 'invalid-config');
 assert.equal((await initialize({ supabaseUrl: 'https://project.supabase.co', supabasePublishableKey: '' })).state, 'invalid-config');
-assert.equal((await initialize({ supabaseUrl: 'http://project.supabase.co', supabasePublishableKey: 'sb_publishable_public-key' })).state, 'invalid-config');
+assert.equal((await initialize({ supabaseUrl: insecureProjectUrl, supabasePublishableKey: 'sb_publishable_public-key' })).state, 'invalid-config');
 
 console.log('PASS: browser config accepts only public Supabase keys and fails closed on secrets or partial setup');

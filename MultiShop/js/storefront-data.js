@@ -28,7 +28,20 @@
         if (typeof value !== 'string' || !value.trim()) return '';
         const trimmed = value.trim();
         if (/^(javascript|data|vbscript):/i.test(trimmed) || trimmed.startsWith('//')) return '';
-        if (/^https:\/\//i.test(trimmed) || /^(?:\.\.\/|\.\/|\/(?!\/)|img\/|images\/)/i.test(trimmed)) return trimmed;
+        if (/^(?:\.\.\/|\.\/|\/(?!\/)|img\/|images\/)/i.test(trimmed)) return trimmed;
+        if (/^https?:\/\//i.test(trimmed)) {
+            try {
+                const parsed = new URL(trimmed);
+                if (parsed.username || parsed.password) return '';
+                if (parsed.protocol === 'http:') {
+                    parsed.protocol = 'https:';
+                    if (parsed.port === '80') parsed.port = '';
+                }
+                return parsed.protocol === 'https:' ? parsed.href : '';
+            } catch (error) {
+                return '';
+            }
+        }
         return '';
     }
 

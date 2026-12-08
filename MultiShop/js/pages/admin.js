@@ -959,7 +959,12 @@
         if (typeof value !== 'string' || !value.trim()) return '';
         try {
             const parsed = new URL(value.trim());
-            if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return '';
+            if (parsed.username || parsed.password) return '';
+            if (parsed.protocol === 'http:') {
+                parsed.protocol = 'https:';
+                if (parsed.port === '80') parsed.port = '';
+            }
+            if (parsed.protocol !== 'https:') return '';
             return parsed.href;
         } catch (error) {
             return '';
