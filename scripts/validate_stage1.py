@@ -141,7 +141,7 @@ def main() -> None:
         assert_ok(category["slug"] in seed,
                   f"Seed does not contain category slug {category['slug']}")
     business = json.loads((ROOT / "MultiShop/data/business-settings.json").read_text())
-    assert_ok(business.get("contact", {}).get("telephone") == "0739107295",
+    assert_ok(business.get("contact", {}).get("telephone") == "0186 030515",
               "Approved customer-service telephone is missing from the public settings")
     assert_ok(business.get("commerce", {}).get("baseCurrency") == "KES" and business.get("commerce", {}).get("displayCurrencies") == ["KES", "USD"],
               "The storefront must keep KES as its base and expose only KES/USD display options")
@@ -345,7 +345,7 @@ def main() -> None:
     assert_ok(len(faq_doc.xpath("//*[@data-toggle='collapse' and @data-target]")) >= 7,
               "FAQ questions must be interactive Bootstrap collapse controls")
     help_source = (ROOT / "MultiShop/help.html").read_text()
-    assert_ok("tel:+254739107295" in help_source or "tel:0739107295" in help_source,
+    assert_ok("tel:+254186030515" in help_source,
               "Help page must provide a callable approved support number")
     currency_js = (ROOT / "MultiShop/js/pages/currency.js").read_text()
     assert_ok("https://open.er-api.com/v6/latest/KES" in currency_js and "checkout remains in KES" in currency_js,

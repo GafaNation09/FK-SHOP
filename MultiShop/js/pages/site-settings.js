@@ -27,6 +27,9 @@
             if (typeof value === 'string' && value.trim()) {
                 element.textContent = value;
                 element.removeAttribute('data-placeholder');
+                if (element.getAttribute('data-business-field') === 'email' && element.tagName === 'A') {
+                    element.setAttribute('href', 'mailto:' + value.trim());
+                }
             }
         });
         const telephoneHref = phoneHref(fields.telephone);
