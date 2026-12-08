@@ -1,6 +1,8 @@
 /* Public product route renderer. Reads published catalog fields through the anon/publishable key; no privileged key. */
 'use strict';
 
+const SITE_ORIGIN = 'https://knitcrochetbyfaith.co.ke';
+
 function htmlEscape(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (character) {
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character];
@@ -108,13 +110,13 @@ export default async function productPage(request, context) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
         return withHeaders(400, '<!doctype html><html lang="en"><head><meta name="robots" content="noindex,nofollow"><title>Invalid product address</title></head><body><h1>Invalid product address</h1></body></html>');
     }
-    const origin = requestUrl.origin;
+    const requestOrigin = requestUrl.origin;
     if (requestUrl.protocol !== 'https:') {
         return withHeaders(400, '<!doctype html><html lang="en"><head><meta name="robots" content="noindex,nofollow"><title>Invalid request</title></head><body><h1>Invalid request</h1></body></html>');
     }
 
     try {
-        const configResponse = await fetch(new URL('/multishop/data/runtime-config.json', origin));
+        const configResponse = await fetch(new URL('/multishop/data/runtime-config.json', requestOrigin));
         if (!configResponse.ok) throw new Error('Public catalog configuration is unavailable.');
         const config = await configResponse.json();
         const supabaseUrl = new URL(String(config.supabaseUrl || ''));
@@ -143,7 +145,7 @@ export default async function productPage(request, context) {
         if (!product) product = await lookup('attributes', 'cs.' + JSON.stringify({ previousSlugs: [slug] }));
         if (!product) return withHeaders(404, '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Product not found | Knit&amp;Crochet by Faith</title></head><body><h1>Product not found</h1><p>This product is not currently published.</p><a href="/multishop/shop.html">Browse the shop</a></body></html>');
 
-        const canonical = new URL('/multishop/product/' + encodeURIComponent(product.slug || slug), origin).toString();
+        const canonical = new URL('/multishop/product/' + encodeURIComponent(product.slug || slug), SITE_ORIGIN).toString();
         if (product.slug && product.slug !== slug) {
             return withHeaders(301, '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Product moved | Knit&amp;Crochet by Faith</title></head><body><a href="' + htmlEscape(canonical) + '">Continue to the current product page</a></body></html>', {
                 Location: canonical,
@@ -152,14 +154,14 @@ export default async function productPage(request, context) {
             });
         }
 
-        const htmlResponse = await fetch(new URL('/multishop/detail.html', origin), { headers: { Accept: 'text/html' } });
+        const htmlResponse = await fetch(new URL('/multishop/detail.html', requestOrigin), { headers: { Accept: 'text/html' } });
         if (!htmlResponse.ok) throw new Error('Product page template is unavailable.');
         let html = await htmlResponse.text();
         const productName = plainText(product.name || 'Product', 180);
         const title = productName + ' | Knit&Crochet by Faith';
         const description = plainText(product.short_description || product.description || 'View this handmade product from Knit&Crochet by Faith.', 300);
         const bodyDescription = plainText(product.description || product.short_description || 'View this handmade product from Knit&Crochet by Faith.', 3000);
-        const image = getImage(product, origin);
+        const image = getImage(product, SITE_ORIGIN);
         const categoryName = plainText(product.product_categories && product.product_categories.name || '', 160);
         const availabilityLabels = {
             available: 'Available',
