@@ -17,11 +17,30 @@
     <link href="../css/brand-foundation.css" rel="stylesheet">
     <link href="../css/auth-admin.css" rel="stylesheet">
     <link rel="canonical" href="https://knitcrochetbyfaith.co.ke/multishop/admin/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Admin Dashboard | Knit&amp;Crochet by Faith">
+<meta property="og:description" content="Manage published products and storefront settings for Knit&amp;Crochet by Faith.">
+<meta property="og:url" content="https://knitcrochetbyfaith.co.ke/multishop/admin/">
+<meta property="og:site_name" content="Knit&amp;Crochet by Faith">
+<meta property="og:image" content="https://knitcrochetbyfaith.co.ke/multishop/img/carousel-2.jpg">
+<meta property="og:image:alt" content="Light-colored crochet hat beside yarn and crochet tools">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://knitcrochetbyfaith.co.ke/multishop/img/carousel-2.jpg">
+<meta name="twitter:image:alt" content="Light-colored crochet hat beside yarn and crochet tools">
+<meta name="twitter:title" content="Admin Dashboard | Knit&amp;Crochet by Faith">
+<meta name="twitter:description" content="Manage published products and storefront settings for Knit&amp;Crochet by Faith.">
 </head>
 <body class="bg-white kcbf-admin-page">
     <header class="container-fluid bg-light py-3 px-xl-5 kcbf-admin-header">
         <div class="d-flex align-items-center justify-content-between flex-wrap">
             <a href="../index.html" class="text-decoration-none kcbf-brand-mark" aria-label="Knit&Crochet by Faith storefront"><img class="kcbf-brand-logo" src="../img/knit-crochet-by-faith-logo.png" width="1536" height="1024" alt="Knit&amp;Crochet by Faith logo" decoding="async"></a>
+            <nav aria-label="Site navigation" class="d-flex align-items-center flex-wrap mt-2 mt-md-0">
+                <a class="btn btn-sm btn-outline-dark mr-2" href="https://knitcrochetbyfaith.co.ke/">Home</a>
+                <a class="btn btn-sm btn-outline-dark mr-2" href="https://knitcrochetbyfaith.co.ke/multishop/shop.html">Shop</a>
+                <a class="btn btn-sm btn-outline-dark mr-2" href="https://knitcrochetbyfaith.co.ke/#about">About</a>
+                <a class="btn btn-sm btn-outline-dark mr-2" href="https://knitcrochetbyfaith.co.ke/multishop/contact.html">Contact</a>
+                <a class="btn btn-sm btn-outline-dark mr-2" href="https://knitcrochetbyfaith.co.ke/multishop/faq.html">FAQ</a>
+            </nav>
             <div class="d-flex align-items-center mt-2 mt-md-0">
                 <a class="btn btn-sm btn-outline-dark mr-2" href="../index.html">View storefront</a>
                 <button class="btn btn-sm btn-outline-dark" type="button" data-admin-signout hidden>Sign out</button>
@@ -97,7 +116,7 @@
                     </section>
 
                     <section class="kcbf-admin-section" data-admin-section="products" hidden>
-                        <div class="d-flex align-items-center justify-content-between flex-wrap mb-3" data-products-header><div><h1 class="h3 mb-1">Products</h1><p class="text-muted mb-0">Manage your existing catalog or create a new product.</p></div><button class="btn btn-primary mt-2" type="button" data-new-product>Create new product</button></div>
+                        <div class="d-flex align-items-center justify-content-between flex-wrap mb-3" data-products-header><div><h2 class="h3 mb-1">Products</h2><p class="text-muted mb-0">Manage your existing catalog or create a new product.</p></div><button class="btn btn-primary mt-2" type="button" data-new-product>Create new product</button></div>
                         <div class="card kcbf-admin-card mb-4 kcbf-product-editor-card" data-product-editor-card hidden><div class="card-body">
                             <div class="kcbf-product-form-heading"><h2 class="h5 mb-1" data-product-form-title>Add new product</h2><div class="kcbf-product-form-actions"><button class="btn btn-outline-dark" type="button" data-cancel-product>Cancel</button><button class="btn btn-primary" type="submit" form="product-editor-form"><i class="fas fa-check mr-1" aria-hidden="true"></i>Save product</button></div></div>
                             <form id="product-editor-form" data-product-form>
@@ -171,7 +190,7 @@
                     </section>
 
                     <section class="kcbf-admin-section" data-admin-section="categories" hidden>
-                        <h1 class="h3 mb-1">Categories</h1><p class="text-muted">Active categories are shown in the public shop navigation and category grid.</p>
+                        <h2 class="h3 mb-1">Categories</h2><p class="text-muted">Active categories are shown in the public shop navigation and category grid.</p>
                         <div class="card kcbf-admin-card mb-4"><div class="card-body">
                             <h2 class="h5" data-category-form-title>New category</h2>
                             <form data-category-form>
@@ -186,7 +205,7 @@
                     </section>
 
                     <section class="kcbf-admin-section" data-admin-section="content" hidden>
-                        <h1 class="h3 mb-1">Store content</h1><p class="text-muted">Only approved non-secret public values belong here. Saved values are loaded by the existing storefront.</p>
+                        <h2 class="h3 mb-1">Store content</h2><p class="text-muted">Only approved non-secret public values belong here. Saved values are loaded by the existing storefront.</p>
                         <div class="card kcbf-admin-card"><div class="card-body">
                             <form data-settings-form>
                                 <div class="alert alert-light border">The approved brand identity, Knit&amp;Crochet by Faith, remains fixed. Edit the public description and contact details below.</div>
@@ -201,12 +220,12 @@
                     </section>
 
                     <section class="kcbf-admin-section" data-admin-section="customers" hidden>
-                        <h1 class="h3 mb-1">Customers</h1><p class="text-muted">Update customer names and telephone numbers. Email is managed through account authentication and cannot be changed here.</p>
+                        <h2 class="h3 mb-1">Customers</h2><p class="text-muted">Update customer names and telephone numbers. Email is managed through account authentication and cannot be changed here.</p>
                         <div class="kcbf-admin-table-wrap"><table class="table table-striped kcbf-admin-table"><thead><tr><th>Email</th><th>Name</th><th>Telephone</th><th>Update</th></tr></thead><tbody data-customers-table></tbody></table></div>
                         <button class="btn btn-outline-dark" type="button" data-customers-more>Load more customers</button>
                     </section>
                     <section class="kcbf-admin-section" data-admin-section="orders" hidden>
-                        <h1 class="h3 mb-1">Orders</h1><p class="text-muted">Update fulfilment status only. Payment status is read-only.</p>
+                        <h2 class="h3 mb-1">Orders</h2><p class="text-muted">Update fulfilment status only. Payment status is read-only.</p>
                         <div class="form-row align-items-end mb-3">
                             <div class="form-group col-sm-5 col-lg-4"><label for="order-status-filter">Order status</label><select class="custom-select" id="order-status-filter" data-order-status-filter><option value="all">All statuses</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="processing">Processing</option><option value="in_production">In production</option><option value="ready_for_dispatch">Ready for dispatch</option><option value="dispatched">Dispatched</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option><option value="revoked">Revoked</option></select></div>
                             <div class="form-group col-sm-5 col-lg-4"><label for="order-payment-filter">Payment status</label><select class="custom-select" id="order-payment-filter" data-order-payment-filter><option value="all">All payment states</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="paid">Paid</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option><option value="refunds">Refunded / partial</option></select></div>
@@ -218,7 +237,7 @@
                     </section>
 
                     <section class="kcbf-admin-section" data-admin-section="team" hidden>
-                        <h1 class="h3 mb-1">Administrator access</h1><p class="text-muted">Invitations are sent through a trusted server operation. This page never holds a service key or grants roles by itself.</p>
+                        <h2 class="h3 mb-1">Administrator access</h2><p class="text-muted">Invitations are sent through a trusted server operation. This page never holds a service key or grants roles by itself.</p>
                         <div class="card kcbf-admin-card mb-4"><div class="card-body">
                             <h2 class="h5">Invite an administrator</h2>
                             <form data-admin-invite-form>
@@ -237,6 +256,16 @@
             </div>
         </section>
     </main>
+
+    <footer class="container-fluid text-center small text-muted py-3">
+        <nav aria-label="Site footer" class="d-flex justify-content-center flex-wrap">
+            <a class="text-secondary mx-2" href="https://knitcrochetbyfaith.co.ke/">Home</a>
+            <a class="text-secondary mx-2" href="https://knitcrochetbyfaith.co.ke/multishop/shop.html">Shop</a>
+            <a class="text-secondary mx-2" href="https://knitcrochetbyfaith.co.ke/#about">About</a>
+            <a class="text-secondary mx-2" href="https://knitcrochetbyfaith.co.ke/multishop/contact.html">Contact</a>
+            <a class="text-secondary mx-2" href="https://knitcrochetbyfaith.co.ke/multishop/faq.html">FAQ</a>
+        </nav>
+    </footer>
 
     <script src="../js/backend.js"></script>
     <script src="../js/pages/admin.js"></script>

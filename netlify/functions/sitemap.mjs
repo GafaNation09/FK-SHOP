@@ -2,7 +2,7 @@
 'use strict';
 
 const SITE_ORIGIN = 'https://knitcrochetbyfaith.co.ke';
-const PUBLIC_PATHS = ['/multishop/', '/multishop/shop.html', '/multishop/contact.html', '/multishop/faq.html', '/multishop/help.html'];
+const PUBLIC_PATHS = ['/', '/multishop/shop.html', '/multishop/contact.html', '/multishop/faq.html', '/multishop/help.html'];
 
 function xmlEscape(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[character]);
