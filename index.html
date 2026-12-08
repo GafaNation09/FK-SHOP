@@ -1,17 +1,435 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="refresh" content="0; url=/multishop/index.html">
-  <title>Opening MultiShop…</title>
-  <link rel="canonical" href="https://knitcrochetbyfaith.co.ke/multishop/">
-  <script>
-    window.location.replace('/multishop/index.html');
-  </script>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/favicon.png">
+    <base href="/multishop/">
+    <title>Knit&Crochet by Faith | Handmade Crochet</title>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <meta content="handmade crochet, gifts, bags, accessories, Knit&Crochet by Faith" name="keywords">
+    <meta name="description" content="Explore handmade crochet at Knit&Crochet by Faith, with ready-made and custom-made pieces, gifts and accessories.">
+
+    <!-- Favicon -->
+<!-- Google Web Fonts -->
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.10.0/css/all.min.css" rel="stylesheet">
+
+    <!-- Libraries Stylesheet -->
+    <link href="lib/animate/animate.min.css" rel="stylesheet">
+    <link href="lib/owlcarousel/assets/owl.carousel.min.css" rel="stylesheet">
+
+    <!-- Customized Bootstrap Stylesheet -->
+    <link href="css/style.min.css" rel="stylesheet">
+    <link href="css/brand-foundation.css" rel="stylesheet">
+    <link rel="canonical" href="https://knitcrochetbyfaith.co.ke/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Knit&Crochet by Faith | Handmade Crochet">
+    <meta property="og:description" content="Explore handmade crochet at Knit&Crochet by Faith, with ready-made and custom-made pieces, gifts and accessories.">
+    <meta property="og:url" content="https://knitcrochetbyfaith.co.ke/">
+    <meta property="og:site_name" content="Knit&amp;Crochet by Faith">
+    <meta property="og:image" content="https://knitcrochetbyfaith.co.ke/multishop/img/carousel-2.jpg">
+    <meta property="og:image:alt" content="Crochet hat, yarn and tools">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://knitcrochetbyfaith.co.ke/multishop/img/carousel-2.jpg">
+    <meta name="twitter:title" content="Knit&Crochet by Faith | Handmade Crochet">
+    <meta name="twitter:description" content="Explore handmade crochet at Knit&Crochet by Faith, with ready-made and custom-made pieces, gifts and accessories.">
+    <script type="application/ld+json">
+    {"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"Knit&Crochet by Faith","url":"https://knitcrochetbyfaith.co.ke/","logo":"https://knitcrochetbyfaith.co.ke/favicon.png"},{"@type":"WebSite","name":"Knit&Crochet by Faith","url":"https://knitcrochetbyfaith.co.ke/"}]}
+    </script>
 </head>
+
 <body>
-  <p>Opening the storefront. If you are not redirected, <a href="/multishop/index.html">open MultiShop</a>.</p>
+    <!-- Topbar Start -->
+    <div class="container-fluid">
+        <div class="row bg-secondary py-1 px-xl-5">
+            <div class="col-lg-6 d-none d-lg-block">
+                <div class="d-inline-flex align-items-center h-100">
+                    <a class="text-body mr-3" href="index.html">About</a>
+                    <a class="text-body mr-3" href="contact.html">Contact</a>
+                    <a class="text-body mr-3" href="help.html">Help</a>
+                    <a class="text-body mr-3" href="faq.html">FAQs</a>
+                </div>
+            </div>
+            <div class="col-lg-6 text-center text-lg-right">
+                <div class="d-inline-flex align-items-center">
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-sm btn-light dropdown-toggle" data-toggle="dropdown" data-account-trigger>My Account</button>
+                        <div class="dropdown-menu dropdown-menu-right" data-account-menu>
+                            <a class="dropdown-item" href="account.html" data-account-guest hidden>Sign in</a>
+                            <a class="dropdown-item" href="account.html?mode=signup" data-account-guest hidden>Create account</a>
+                            <a class="dropdown-item" href="account.html#profile" data-account-member hidden>My profile</a>
+                            <button class="dropdown-item" type="button" data-account-signout hidden>Sign out</button>
+                            <span class="dropdown-item-text small text-muted" data-account-status hidden></span>
+                        </div>
+                    </div>
+                    <div class="btn-group mx-2">
+                        <button type="button" class="btn btn-sm btn-light dropdown-toggle" data-toggle="dropdown" data-base-currency aria-label="Display currency">KES</button>
+                        <div class="dropdown-menu dropdown-menu-right" aria-label="Display currency options">
+                            <button class="dropdown-item active" type="button" data-currency-choice="KES" aria-pressed="true">KES (Kenyan shilling)</button>
+                            <button class="dropdown-item" type="button" data-currency-choice="USD" aria-pressed="false" disabled>USD (US dollar)</button>
+                            <span class="dropdown-item-text small" data-currency-status role="status" aria-live="polite">KES is the store currency. USD rate is loading.</span>
+                        </div>
+                    </div>
+
+                </div>
+                <div class="d-inline-flex align-items-center d-block d-lg-none">
+                    <a href="wishlist.html" class="btn px-0" data-wishlist-link aria-label="View favourites" title="Favourites">
+                        <i class="fas fa-heart text-dark"></i>
+                        <span class="badge text-dark border border-dark rounded-circle" data-wishlist-count style="padding-bottom: 2px;">0</span>
+                    </a>
+                    <a href="cart.html" class="btn px-0 ml-2 kcbf-header-cart" aria-label="View shopping cart" title="Shopping cart">
+                        <i class="fas fa-shopping-cart text-dark" aria-hidden="true"></i>
+                        <span class="badge kcbf-cart-count" data-cart-count>0</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="row align-items-center bg-light py-3 px-xl-5 d-none d-lg-flex">
+            <div class="col-lg-4">
+                <a href="index.html" class="text-decoration-none kcbf-brand-mark" aria-label="Knit&Crochet by Faith home"><img class="kcbf-brand-logo" src="img/knit-crochet-by-faith-logo.png" width="1536" height="1024" alt="Knit&amp;Crochet by Faith logo" decoding="async"></a>
+            </div>
+            <div class="col-lg-4 col-6 text-left">
+                <form action="shop.html" method="get">
+                    <div class="input-group">
+                        <input type="search" class="form-control" name="q" data-shop-search placeholder="Search crochet products" aria-label="Search crochet products">
+                        <div class="input-group-append">
+                            <button class="input-group-text bg-transparent text-primary" type="submit" aria-label="Search"><i class="fa fa-search" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="col-lg-4 col-6 text-right">
+                <p class="m-0">Customer Service</p>
+                <h5 class="m-0"><a href="contact.html">Contact us for orders</a></h5>
+            </div>
+        </div>
+    </div>
+    <!-- Topbar End -->
+
+
+    <!-- Navbar Start -->
+    <div class="container-fluid bg-dark mb-30">
+        <div class="row px-xl-5">
+            <div class="col-lg-3 d-none d-lg-block">
+                <a class="btn d-flex align-items-center justify-content-between bg-primary w-100" data-toggle="collapse" href="#navbar-vertical" style="height: 65px; padding: 0 30px;">
+                    <h6 class="text-dark m-0"><i class="fa fa-bars mr-2"></i>Categories</h6>
+                    <i class="fa fa-angle-down text-dark"></i>
+                </a>
+                <nav class="collapse position-absolute navbar navbar-vertical navbar-light align-items-start p-0 bg-light" id="navbar-vertical" style="width: calc(100% - 30px); z-index: 999;">
+                    <div class="navbar-nav w-100" data-category-nav>
+                        <a href="shop.html?category=crochet-bags" class="nav-item nav-link">Crochet Bags</a>
+                        <a href="shop.html?category=crochet-clothing" class="nav-item nav-link">Crochet Clothing</a>
+                        <a href="shop.html?category=crochet-accessories" class="nav-item nav-link">Crochet Accessories</a>
+                        <a href="shop.html?category=crochet-flowers-gifts" class="nav-item nav-link">Crochet Flowers and Gifts</a>
+                        <a href="shop.html?category=crochet-home-decorations" class="nav-item nav-link">Crochet Home Decorations</a>
+                        <a href="shop.html?category=baby-products" class="nav-item nav-link">Baby Products</a>
+                        <a href="shop.html?category=other-handmade-crochet-products" class="nav-item nav-link">Other Handmade Crochet Products</a>
+                    </div>
+                </nav>
+            </div>
+            <div class="col-lg-9">
+                <nav class="navbar navbar-expand-lg bg-dark navbar-dark py-3 py-lg-0 px-0">
+                    <a href="index.html" class="text-decoration-none d-block d-lg-none kcbf-brand-mark kcbf-brand-mark--mobile" aria-label="Knit&Crochet by Faith home"><img class="kcbf-brand-logo" src="img/knit-crochet-by-faith-logo.png" width="1536" height="1024" alt="Knit&amp;Crochet by Faith logo" decoding="async"></a>
+                    <button type="button" class="navbar-toggler" data-toggle="collapse" data-target="#navbarCollapse" aria-label="Toggle navigation" aria-controls="navbarCollapse" aria-expanded="false">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                    <div class="collapse navbar-collapse justify-content-between" id="navbarCollapse">
+                        <div class="navbar-nav mr-auto py-0">
+                            <a href="index.html" class="nav-item nav-link active">Home</a>
+                            <a href="shop.html" class="nav-item nav-link">Shop</a>
+                            <a href="cart.html" class="nav-item nav-link">Shopping Cart</a>
+                            <a href="checkout.html" class="nav-item nav-link">Checkout</a>
+                            <a href="contact.html" class="nav-item nav-link">Contact</a>
+                        </div>
+                        <div class="navbar-nav ml-auto py-0 d-none d-lg-block">
+                            <a href="wishlist.html" class="btn px-0" data-wishlist-link aria-label="View favourites" title="Favourites">
+                                <i class="fas fa-heart text-primary"></i>
+                                <span class="badge text-secondary border border-secondary rounded-circle" data-wishlist-count style="padding-bottom: 2px;">0</span>
+                            </a>
+                            <a href="cart.html" class="btn px-0 ml-2 kcbf-header-cart" aria-label="View shopping cart" title="Shopping cart">
+                                <i class="fas fa-shopping-cart text-primary" aria-hidden="true"></i>
+                                <span class="badge kcbf-cart-count" data-cart-count>0</span>
+                            </a>
+                        </div>
+                    </div>
+                </nav>
+            </div>
+        </div>
+    </div>
+    <!-- Navbar End -->
+
+
+    <!-- Carousel Start -->
+    <div class="container-fluid mb-3">
+        <div class="row px-xl-5">
+            <div class="col-lg-8">
+                <div id="header-carousel" class="carousel slide carousel-fade mb-30 mb-lg-0" data-ride="carousel">
+                    <ol class="carousel-indicators">
+                        <li data-target="#header-carousel" data-slide-to="0" class="active"></li>
+                        <li data-target="#header-carousel" data-slide-to="1"></li>
+                        <li data-target="#header-carousel" data-slide-to="2"></li>
+                    </ol>
+                    <div class="carousel-inner">
+                        <div class="carousel-item position-relative active" style="height: 430px;">
+                            <picture class="position-absolute w-100 h-100"><source type="image/webp" srcset="img/carousel-1.webp"><img class="position-absolute w-100 h-100" src="img/carousel-1.jpg" width="1000" height="750" alt="Colorful yarn balls and crochet hooks" style="object-fit: cover;"></picture>
+                            <div class="carousel-caption d-flex flex-column align-items-center justify-content-center">
+                                <div class="p-3" style="max-width: 700px;">
+                                    <h1 class="display-4 text-white mb-3 animate__animated animate__fadeInDown">Handmade Crochet</h1>
+                                    <p class="mx-md-5 px-5 animate__animated animate__bounceIn">Discover unique pieces made with creativity, care and thoughtful detail.</p>
+                                    <a class="btn btn-outline-light py-2 px-4 mt-3 animate__animated animate__fadeInUp" href="shop.html">Shop the collection</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="carousel-item position-relative" style="height: 430px;">
+                            <picture class="position-absolute w-100 h-100"><source type="image/webp" srcset="img/carousel-2.webp"><img class="position-absolute w-100 h-100" src="img/carousel-2.jpg" width="2000" height="2000" alt="Light-colored crochet hat beside yarn and crochet tools" style="object-fit: cover;"></picture>
+                            <div class="carousel-caption d-flex flex-column align-items-center justify-content-center">
+                                <div class="p-3" style="max-width: 700px;">
+                                    <h2 class="display-4 text-white mb-3 animate__animated animate__fadeInDown">Custom-Made Creations</h2>
+                                    <p class="mx-md-5 px-5 animate__animated animate__bounceIn">Share your idea and explore a made-for-you crochet creation.</p>
+                                    <a class="btn btn-outline-light py-2 px-4 mt-3 animate__animated animate__fadeInUp" href="contact.html#contact-message">Ask about a custom piece</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="carousel-item position-relative" style="height: 430px;">
+                            <picture class="position-absolute w-100 h-100"><source type="image/webp" srcset="img/carousel-3.webp"><img class="position-absolute w-100 h-100" src="img/carousel-3.jpg" width="570" height="589" alt="Crochet planter decorated with white flowers" style="object-fit: cover;"></picture>
+                            <div class="carousel-caption d-flex flex-column align-items-center justify-content-center">
+                                <div class="p-3" style="max-width: 700px;">
+                                    <h2 class="display-4 text-white mb-3 animate__animated animate__fadeInDown">Thoughtful Handmade Gifts</h2>
+                                    <p class="mx-md-5 px-5 animate__animated animate__bounceIn">Browse crochet flowers, gifts and creative touches for everyday moments.</p>
+                                    <a class="btn btn-outline-light py-2 px-4 mt-3 animate__animated animate__fadeInUp" href="shop.html?category=crochet-flowers-gifts">Browse gift categories</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="product-offer mb-30" style="height: 200px;">
+                    <img class="img-fluid" src="img/carousel-2.webp" alt="Crochet hat, yarn and tools">
+
+                    <div class="offer-text">
+                        <h6 class="text-white text-uppercase">Handmade</h6>
+                        <h3 class="text-white mb-3">Crochet collections</h3>
+                        <a href="shop.html" class="btn btn-primary">Browse the shop</a>
+                    </div>
+                </div>
+                <div class="product-offer mb-30" style="height: 200px;">
+                    <img class="img-fluid" src="img/carousel-3.webp" alt="Crochet flower planter">
+
+                    <div class="offer-text">
+                        <h6 class="text-white text-uppercase">Handmade</h6>
+                        <h3 class="text-white mb-3">Crochet collections</h3>
+                        <a href="shop.html" class="btn btn-primary">Browse the shop</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Carousel End -->
+
+
+    <!-- Featured Start -->
+    <div class="container-fluid pt-5">
+        <div class="row px-xl-5 pb-3">
+            <div class="col-lg-3 col-md-6 col-sm-12 pb-1">
+                <div class="d-flex align-items-center bg-light mb-4" style="padding: 30px;">
+                    <span class="fa fa-check text-primary m-0 mr-3" aria-hidden="true"></span>
+                    <h5 class="font-weight-semi-bold m-0">Handmade Quality</h5>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 col-sm-12 pb-1">
+                <div class="d-flex align-items-center bg-light mb-4" style="padding: 30px;">
+                    <span class="fa fa-shipping-fast text-primary m-0 mr-2" aria-hidden="true"></span>
+                    <h5 class="font-weight-semi-bold m-0">Made with Care</h5>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 col-sm-12 pb-1">
+                <div class="d-flex align-items-center bg-light mb-4" style="padding: 30px;">
+                    <span class="fas fa-exchange-alt text-primary m-0 mr-3" aria-hidden="true"></span>
+                    <h5 class="font-weight-semi-bold m-0">Custom Requests</h5>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 col-sm-12 pb-1">
+                <div class="d-flex align-items-center bg-light mb-4" style="padding: 30px;">
+                    <span class="fa fa-phone-volume text-primary m-0 mr-3" aria-hidden="true"></span>
+                    <h5 class="font-weight-semi-bold m-0">Customer Support</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Featured End -->
+
+
+    <!-- Categories Start -->
+    <div class="container-fluid pt-5">
+        <h2 class="section-title position-relative text-uppercase mx-xl-5 mb-4"><span class="bg-secondary pr-3">Categories</span></h2>
+        <div class="row px-xl-5 pb-3" data-category-grid>
+            <div class="col-12"><p class="text-body">Loading approved crochet categories…</p></div>
+        </div>
+    </div>
+    <!-- Categories End -->
+
+
+    <!-- Products Start -->
+    <div class="container-fluid pt-5 pb-3">
+        <h2 class="section-title position-relative text-uppercase mx-xl-5 mb-4"><span class="bg-secondary pr-3">Featured Products</span></h2>
+        <div class="row px-xl-5" data-featured-grid>
+            <div class="col-12"><p class="text-body">Loading approved products…</p></div>
+        </div>
+    </div>
+    <!-- Products End -->
+
+
+    <!-- Offer Start -->
+    <div class="container-fluid pt-5 pb-3">
+        <div class="row px-xl-5">
+            <div class="col-md-6">
+                <div class="product-offer mb-30" style="height: 300px;">
+                    <img class="img-fluid" src="img/carousel-2.webp" alt="Crochet hat, yarn and tools">
+
+                    <div class="offer-text">
+                        <h6 class="text-white text-uppercase">Handmade</h6>
+                        <h3 class="text-white mb-3">Crochet collections</h3>
+                        <a href="shop.html" class="btn btn-primary">Browse the shop</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="product-offer mb-30" style="height: 300px;">
+                    <img class="img-fluid" src="img/carousel-3.webp" alt="Crochet flower planter">
+
+                    <div class="offer-text">
+                        <h6 class="text-white text-uppercase">Handmade</h6>
+                        <h3 class="text-white mb-3">Crochet collections</h3>
+                        <a href="shop.html" class="btn btn-primary">Browse the shop</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Offer End -->
+
+
+    <!-- Products Start -->
+    <div class="container-fluid pt-5 pb-3">
+        <h2 class="section-title position-relative text-uppercase mx-xl-5 mb-4"><span class="bg-secondary pr-3">Recent Products</span></h2>
+        <div class="row px-xl-5" data-recent-grid>
+            <div class="col-12"><p class="text-body">Loading approved products…</p></div>
+        </div>
+    </div>
+    <!-- Products End -->
+
+
+    <!-- Footer Start -->
+    <div class="container-fluid bg-dark text-secondary mt-5 pt-5">
+        <div class="row px-xl-5 pt-5">
+            <div class="col-lg-4 col-md-12 mb-5 pr-3 pr-xl-5">
+                <h5 class="text-secondary text-uppercase mb-4">Get In Touch</h5>
+                <p class="mb-4" data-business-setting="brand.description">Discover unique crochet creations, thoughtful gifts and personalised pieces made to bring creativity into everyday life.</p>
+                <p class="mb-2"><i class="fa fa-map-marker-alt text-primary mr-3"></i><span data-business-field="physicalAddress">Loresho &amp; Nairobi CBD, Nairobi</span></p>
+                <p class="mb-2"><i class="fa fa-envelope text-primary mr-3"></i><a href="mailto:knitcrochetbyfaith@gmail.com" data-business-field="email">knitcrochetbyfaith@gmail.com</a></p>
+                <p class="mb-0"><i class="fa fa-phone-alt text-primary mr-3"></i><a class="text-secondary kcbf-phone-link" href="tel:+254186030515" data-business-phone-link><span data-business-field="telephone" data-placeholder>0186 030515</span></a></p>
+            </div>
+            <div class="col-lg-8 col-md-12">
+                <div class="row">
+                    <div class="col-md-4 mb-5">
+                        <h5 class="text-secondary text-uppercase mb-4">Quick Shop</h5>
+                        <div class="d-flex flex-column justify-content-start">
+                            <a class="text-secondary mb-2" href="index.html"><i class="fa fa-angle-right mr-2"></i>Home</a>
+                            <a class="text-secondary mb-2" href="shop.html"><i class="fa fa-angle-right mr-2"></i>Our Shop</a>
+                            <a class="text-secondary mb-2" href="detail.html"><i class="fa fa-angle-right mr-2"></i>Shop Detail</a>
+                            <a class="text-secondary mb-2" href="cart.html"><i class="fa fa-angle-right mr-2"></i>Shopping Cart</a>
+                            <a class="text-secondary mb-2" href="checkout.html"><i class="fa fa-angle-right mr-2"></i>Checkout</a>
+                            <a class="text-secondary mb-2" href="contact.html"><i class="fa fa-angle-right mr-2"></i>Contact Us</a>
+                            <a class="text-secondary mb-2" href="help.html"><i class="fa fa-angle-right mr-2"></i>Help</a>
+                            <a class="text-secondary" href="faq.html"><i class="fa fa-angle-right mr-2"></i>FAQs</a>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-5">
+                        <h5 class="text-secondary text-uppercase mb-4">Customer Support</h5>
+                        <div class="d-flex flex-column justify-content-start">
+                            <a class="text-secondary mb-2" href="index.html"><i class="fa fa-angle-right mr-2"></i>Home</a>
+                            <a class="text-secondary mb-2" href="shop.html"><i class="fa fa-angle-right mr-2"></i>Our Shop</a>
+                            <a class="text-secondary mb-2" href="detail.html"><i class="fa fa-angle-right mr-2"></i>Shop Detail</a>
+                            <a class="text-secondary mb-2" href="cart.html"><i class="fa fa-angle-right mr-2"></i>Shopping Cart</a>
+                            <a class="text-secondary mb-2" href="checkout.html"><i class="fa fa-angle-right mr-2"></i>Checkout</a>
+                            <a class="text-secondary mb-2" href="contact.html"><i class="fa fa-angle-right mr-2"></i>Contact Us</a>
+                            <a class="text-secondary mb-2" href="help.html"><i class="fa fa-angle-right mr-2"></i>Help</a>
+                            <a class="text-secondary" href="faq.html"><i class="fa fa-angle-right mr-2"></i>FAQs</a>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-5">
+                        <h5 class="text-secondary text-uppercase mb-4">Newsletter</h5>
+                        <p>Newsletter signup is not connected yet; no subscription information is collected.</p>
+                        <form action="#" data-not-connected-form="Newsletter signup is not connected yet. No address was saved.">
+                            <div class="input-group">
+                                <input type="email" class="form-control" name="newsletter-email" placeholder="Your Email Address" aria-label="Your email address">
+                                <div class="input-group-append">
+                                    <button class="btn btn-primary" type="submit">Sign Up</button>
+                                </div>
+                            </div>
+                            <p class="small mt-2 mb-0" data-form-status role="status" aria-live="polite" hidden></p>
+                        </form>
+                        <h6 class="text-secondary text-uppercase mt-4 mb-3">Follow Us</h6><p class="small"></p>
+                        <div class="d-flex kcbf-social-controls">
+                            <a class="btn btn-square mr-2" href="https://www.tiktok.com/@knitandcrochetbyfaith" target="_blank" rel="noopener noreferrer" aria-label="Follow Knit&amp;Crochet by Faith on TikTok"><svg class="kcbf-tiktok-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16.7 3c.4 2.1 1.6 3.5 3.8 3.7v3.4a9.3 9.3 0 0 1-3.8-1.1v6.8a6.7 6.7 0 1 1-6.7-6.7c.4 0 .8 0 1.2.1v3.5a3.2 3.2 0 1 0 2.1 3V3h3.4Z" fill="#25f4ee" transform="translate(-0.45 0.15)"/><path d="M16.7 3c.4 2.1 1.6 3.5 3.8 3.7v3.4a9.3 9.3 0 0 1-3.8-1.1v6.8a6.7 6.7 0 1 1-6.7-6.7c.4 0 .8 0 1.2.1v3.5a3.2 3.2 0 1 0 2.1 3V3h3.4Z" fill="#fe2c55" transform="translate(0.45 -0.15)"/><path d="M16.7 3c.4 2.1 1.6 3.5 3.8 3.7v3.4a9.3 9.3 0 0 1-3.8-1.1v6.8a6.7 6.7 0 1 1-6.7-6.7c.4 0 .8 0 1.2.1v3.5a3.2 3.2 0 1 0 2.1 3V3h3.4Z" fill="currentColor"/></svg></a>
+                            <a class="btn btn-primary btn-square mr-2" href="#" data-unconfigured-social aria-label="Facebook profile not configured"><i class="fab fa-facebook-f" aria-hidden="true"></i></a>
+                            <a class="btn btn-primary btn-square mr-2" href="#" data-unconfigured-social aria-label="LinkedIn profile not configured"><i class="fab fa-linkedin-in" aria-hidden="true"></i></a>
+                            <a class="btn btn-primary btn-square" href="https://www.instagram.com/knit_crochetbyfaith/" target="_blank" rel="noopener noreferrer" aria-label="Follow Knit&amp;Crochet by Faith on Instagram"><i class="fab fa-instagram" aria-hidden="true"></i></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row border-top mx-xl-5 py-4" style="border-color: rgba(256, 256, 256, .1) !important;">
+            <div class="col-md-6 px-xl-0">
+                <p class="mb-md-0 text-center text-md-left text-secondary">
+                    &copy; <a class="text-primary" href="index.html">Knit&amp;Crochet by Faith</a>. All Rights Reserved.
+                    Designed by <a class="text-primary" href="https://knit&crotchetbyfaith.co.ke">Knit&Crotchet Media</a>
+                </p>
+            </div>
+
+        </div>
+    </div>
+    <div class="container-fluid text-center pb-2">
+        <a class="small text-secondary" href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">Exchange-rate estimates by ExchangeRate-API</a>
+    </div>
+    <!-- Footer End -->
+
+
+    <!-- Back to Top -->
+    <!-- Homepage-only shortcut; the Shop link is an ordinary, keyboard-accessible route. -->
+    <a href="shop.html" class="btn kcbf-floating-shop" data-home-shop-shortcut aria-label="Shop">
+        <i class="fas fa-store mr-2" aria-hidden="true"></i><span>Shop</span>
+    </a>
+
+    <a href="#" class="btn btn-primary back-to-top"><i class="fa fa-angle-double-up"></i></a>
+
+
+    <!-- JavaScript Libraries -->
+    <script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/js/bootstrap.bundle.min.js"></script>
+    <script src="lib/easing/easing.min.js"></script>
+    <script src="lib/owlcarousel/owl.carousel.min.js"></script>
+
+
+    <!-- Template Javascript -->
+    <script src="js/main.js"></script>
+    <script src="js/backend.js"></script>
+    <script src="js/pages/storefront-session.js"></script>
+    <script src="js/storefront-data.js"></script>
+    <script src="js/pages/currency.js"></script>
+    <script src="js/pages/site-settings.js"></script>
+    <script src="js/pages/commerce.js"></script>
+    <script src="js/catalog-render.js"></script>
+    <script src="js/pages/home.js"></script>
 </body>
+
 </html>

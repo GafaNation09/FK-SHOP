@@ -2,4 +2,16 @@
 http://knitcrochetbyfaith.co.ke/* https://knitcrochetbyfaith.co.ke/:splat 301!
 http://www.knitcrochetbyfaith.co.ke/* https://knitcrochetbyfaith.co.ke/:splat 301!
 https://www.knitcrochetbyfaith.co.ke/* https://knitcrochetbyfaith.co.ke/:splat 301!
-/ /multishop/index.html 301!
+
+# Promote the storefront homepage to the apex root URL.
+/index.html / 301!
+/multishop / 301!
+/multishop/ / 301!
+/multishop/index.html / 301!
+/MultiShop / 301!
+/MultiShop/ / 301!
+/MultiShop/index.html / 301!
+
+# Resolve the existing clean product URL format to the dynamic product page.
+/multishop/product/:slug /multishop/detail.html?product=:slug 200
+/MultiShop/product/:slug /MultiShop/detail.html?product=:slug 200
