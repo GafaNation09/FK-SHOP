@@ -11,7 +11,7 @@ for (const name of publicPages) {
   const html = await readFile(resolve(root, 'MultiShop', name), 'utf8');
   assert.match(html, /<title>[^<]{30,60}<\/title>/, `${name} should have a useful title`);
   assert.match(html, /<meta name="description" content="[^\"]{50,160}">/, `${name} should have a 50–160 character description`);
-  assert.match(html, /<link rel="canonical" href="https:\/\/fkshopping\.netlify\.app/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/knitcrochetbyfaith\.co\.ke/);
   assert.match(html, /property="og:title"/);
   assert.match(html, /property="og:description"/);
   assert.match(html, /property="og:image"/);
@@ -36,5 +36,5 @@ const redirects = await readFile(resolve(root, '_redirects'), 'utf8');
 assert.match(redirects, /^\/ \/multishop\/index\.html 301!$/m);
 assert.doesNotMatch(redirects, /^\/multishop \/multishop\//m, 'a slash-normalized destination must not redirect to itself');
 const robots = await readFile(resolve(root, 'robots.txt'), 'utf8');
-assert.match(robots, /Sitemap: https:\/\/fkshopping\.netlify\.app\/sitemap\.xml/);
+assert.match(robots, /Sitemap: https:\/\/knitcrochetbyfaith\.co\.ke\/sitemap\.xml/);
 console.log('PASS: unique public SEO metadata, single H1, private noindex, basic identity schema and sitemap discovery');

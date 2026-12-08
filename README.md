@@ -4,7 +4,7 @@ This repository contains the preserved MultiShop static storefront template, cus
 
 ## Pages and hosting
 
-The original homepage is [`MultiShop/index.html`](MultiShop/index.html). The repository-root [`index.html`](index.html) redirects to `./MultiShop/`, which fixes the repository-root 404 without moving the original page or its relative assets. GitHub Pages publishes the `main` branch from the root at <https://gafanation09.github.io/FK-SHOP/>. The current Netlify customer-facing route is <https://fkshopping.netlify.app/multishop/>.
+The original homepage is [`MultiShop/index.html`](MultiShop/index.html). The repository-root [`index.html`](index.html) redirects to `./MultiShop/`, which fixes the repository-root 404 without moving the original page or its relative assets. GitHub Pages publishes the `main` branch from the root at <https://gafanation09.github.io/FK-SHOP/>. The current Netlify customer-facing route is <https://knitcrochetbyfaith.co.ke/multishop/>.
 
 For another static host, either upload the **contents** of `MultiShop/` into the host's public web root, or upload the full repository and retain the repository root as the document root. Do not upload only `MultiShop/index.html`; its relative stylesheets, scripts, libraries, images and data files must remain alongside it.
 

@@ -16,8 +16,8 @@ type FunctionClients = {
   url: string
 }
 
-const ALLOWED_ORIGIN = 'https://fkshopping.netlify.app'
-const ACCOUNT_REDIRECT = 'https://fkshopping.netlify.app/multishop/account.html?invite=1'
+const ALLOWED_ORIGIN = 'https://knitcrochetbyfaith.co.ke'
+const ACCOUNT_REDIRECT = 'https://knitcrochetbyfaith.co.ke/multishop/account.html?invite=1'
 const ALLOWED_PERMISSIONS = new Set(['catalog:write', 'content:write', 'admins:manage'])
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 

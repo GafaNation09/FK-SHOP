@@ -57,9 +57,9 @@ const cleanStaticRoute = await runLoader(null, { status: 'unconfigured' }, 'stor
 assert.equal(cleanStaticRoute.data.categories.length, 7, 'a clean detail path must still load shared JSON through its base URL');
 assert.equal(cleanStaticRoute.data.error, undefined, 'clean product paths must not resolve data beneath the slug directory');
 assert.equal(cleanStaticRoute.api.productUrl('static-demo'), '/multishop/detail.html?product=static-demo');
-const cleanNetlifyRoute = await runLoader(null, { status: 'unconfigured' }, 'fkshopping.netlify.app', '/multishop/product/example-item');
-assert.equal(cleanNetlifyRoute.data.categories.length, 7, 'Netlify clean product paths must load the shared catalog base');
-assert.equal(cleanNetlifyRoute.api.productUrl('netlify-demo'), '/multishop/product/netlify-demo');
+const cleanOfficialRoute = await runLoader(null, { status: 'unconfigured' }, 'knitcrochetbyfaith.co.ke', '/multishop/product/example-item');
+assert.equal(cleanOfficialRoute.data.categories.length, 7, 'Official-domain clean product paths must load the shared catalog base');
+assert.equal(cleanOfficialRoute.api.productUrl('official-demo'), '/multishop/product/official-demo');
 
 const liveResult = await runLoader(clientFor({
   product_categories: [{ id: 'cat-1', name: 'Bags', slug: 'bags', is_active: true, sort_order: 1 }],
@@ -73,7 +73,7 @@ const liveResult = await runLoader(clientFor({
     product_videos: [{ video_url: 'https://media.example/bag.mp4', mime_type: 'video/mp4', caption: 'Bag detail', sort_order: 0 }]
   }],
   business_settings: [{ setting_key: 'brand.name', setting_value: 'Knit&Crochet by Faith' }]
-}), { status: 'ready' }, 'fkshopping.netlify.app');
+}), { status: 'ready' }, 'knitcrochetbyfaith.co.ke');
 const live = liveResult.data;
 assert.equal(live.categories[0].status, 'active');
 assert.equal(live.products[0].categorySlug, 'bags');
