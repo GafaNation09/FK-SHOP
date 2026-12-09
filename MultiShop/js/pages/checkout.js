@@ -16,6 +16,7 @@
     const editButton = form.querySelector('[data-checkout-edit]');
     const statusKey = 'kcbf.checkout.last-order.v1';
     const guestKey = 'kcbf.checkout.guest-token.v1';
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     let supabase = null;
     let availability = null;
     let busy = false;
@@ -36,9 +37,26 @@
     }
     function cartItems() {
         if (!api.commerce || typeof api.commerce.getCheckoutItems !== 'function') return [];
-        return api.commerce.getCheckoutItems().filter(function (entry) {
-            return entry.product && entry.product.status === 'published' && Number.isFinite(Number(entry.quantity)) && entry.quantity > 0;
+        const entries = api.commerce.getCheckoutItems();
+        if (!Array.isArray(entries) || entries.length < 1 || entries.length > 50) return [];
+        const seen = new Set();
+        const valid = entries.every(function (entry) {
+            const product = entry && entry.product;
+            const id = String(entry && entry.id || '');
+            const quantity = entry && entry.quantity;
+            const price = Number(product && (product.base_price_kes !== undefined ? product.base_price_kes : product.priceKes));
+            const modes = product && (product.ordering_modes || product.orderingModes);
+            const availabilityStatus = product && (product.availability_status || product.availability);
+            if (!product || product.status !== 'published' || !UUID_RE.test(id) || seen.has(id)
+                || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99
+                || !Number.isSafeInteger(price) || price < 1 || price > 100000000
+                || !Array.isArray(modes) || !modes.includes('ready_made')
+                || !['available', 'limited_stock'].includes(availabilityStatus)
+                || product.requires_quote || product.requiresQuote) return false;
+            seen.add(id);
+            return true;
         });
+        return valid ? entries : [];
     }
     function renderCart() {
         const target = document.querySelector('[data-checkout-items]');
@@ -74,9 +92,9 @@
         return items;
     }
     function setSummary(subtotal, delivery) {
-        const subtotalNode = document.querySelector('[data-checkout-subtotal]');
-        const deliveryNode = document.querySelector('[data-checkout-delivery]');
-        const totalNode = document.querySelector('[data-checkout-total]');
+        const subtotalNode = form.querySelector('[data-checkout-subtotal]');
+        const deliveryNode = form.querySelector('[data-checkout-delivery]');
+        const totalNode = form.querySelector('[data-checkout-total]');
         if (subtotalNode) subtotalNode.textContent = money(subtotal);
         if (deliveryNode) deliveryNode.textContent = delivery === null ? 'Not configured' : money(delivery);
         if (totalNode) totalNode.textContent = delivery === null ? 'Unavailable' : money(subtotal + delivery);
