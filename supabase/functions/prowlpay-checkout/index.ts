@@ -1,9 +1,9 @@
 import { createClient } from 'npm:@supabase/supabase-js@^2.112.3'
+import { hmacSha256Hex, issueGuestToken, normalizePhone, sha256Hex, trustedClientIp, verifyGuestToken } from './security.ts'
 
 const SITE_ORIGIN = 'https://knitcrochetbyfaith.co.ke'
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-const PHONE_RE = /^(?:254[17][0-9]{8}|0[17][0-9]{8})$/
 const MAX_BODY_BYTES = 32768
 // Owner explicitly approved live checkout availability after provider and settlement-channel verification.
 const LIVE_CHECKOUT_ENABLED = true
@@ -21,25 +21,8 @@ function json(status: number, body: Record<string, unknown>, origin?: string | n
   return new Response(JSON.stringify(body), { status, headers })
 }
 
-function normalizePhone(value: unknown): string | null {
-  if (typeof value !== 'string') return null
-  let phone = value.trim().replace(/[\s()+-]/g, '')
-  if (phone.startsWith('0')) phone = '254' + phone.slice(1)
-  return PHONE_RE.test(phone) ? phone : null
-}
-
 function cleanText(value: unknown, max: number): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : ''
-}
-
-function randomToken(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(32))
-  return Array.from(bytes, (value) => value.toString(16).padStart(2, '0')).join('')
-}
-
-async function sha256Hex(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
 async function authenticate(request: Request, url: string, anonKey: string): Promise<AuthContext> {
@@ -89,14 +72,52 @@ async function handleChannels(request: Request, admin: any, auth: AuthContext, b
   return json(200, { channels }, request.headers.get('origin'))
 }
 
-async function rateLimitGuest(request: Request, admin: any, serviceKey: string): Promise<boolean> {
-  const source = request.headers.get('cf-connecting-ip') || request.headers.get('x-real-ip') || request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() || ''
-  if (!source || source.length > 128) return false
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(serviceKey), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-  const digest = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(source)))
-  const hash = Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')
-  const { data, error } = await admin.rpc('consume_prowlpay_checkout_rate_limit', { p_client_key_hash: hash })
-  return !error && data === true
+const SAFE_PROVIDER_CODES = new Set([
+  'INVALID_REQUEST', 'INVALID_AMOUNT', 'INVALID_PHONE', 'INVALID_CHANNEL', 'INVALID_PAYMENT_CHANNEL',
+  'UNAUTHORIZED', 'FORBIDDEN', 'RATE_LIMITED', 'NOT_FOUND', 'UNPROCESSABLE_ENTITY',
+  'FEATURE_DISABLED', 'DARAJA_BANK_STK_DISABLED', 'INSUFFICIENT_FUNDS', 'DUPLICATE_REFERENCE'
+])
+
+function safeProviderCode(payload: any): string {
+  const raw = typeof payload?.code === 'string' ? payload.code : typeof payload?.error?.code === 'string' ? payload.error.code : ''
+  const candidate = cleanText(raw, 48).toUpperCase()
+  return SAFE_PROVIDER_CODES.has(candidate) ? candidate : 'UNCLASSIFIED'
+}
+
+function safeProviderMessage(payload: any): string {
+  const raw = typeof payload?.message === 'string' ? payload.message : typeof payload?.error?.message === 'string' ? payload.error.message : ''
+  const message = raw.toLowerCase()
+  if (/channel|settlement|destination/.test(message)) return 'channel_validation'
+  if (/phone|mobile|msisdn|telephone|number/.test(message)) return 'phone_validation'
+  if (/amount|currency/.test(message)) return 'amount_validation'
+  if (/unauthoriz|credential|api key|permission/.test(message)) return 'provider_authorization'
+  if (/rate.?limit|too many requests/.test(message)) return 'provider_rate_limited'
+  if (/disabled|not enabled|feature/.test(message)) return 'provider_feature_disabled'
+  if (/invalid|unprocessable|bad request/.test(message)) return 'request_validation'
+  return message ? 'provider_rejected_request' : 'message_unavailable'
+}
+
+function safeProviderReference(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const candidate = value.trim()
+  if (/\d{8,16}/.test(candidate)) return null
+  return candidate.length >= 1 && candidate.length <= 200 && /^[A-Za-z0-9._:-]+$/.test(candidate) ? candidate : null
+}
+
+function logProviderDiagnostic(level: 'info' | 'warn', details: Record<string, unknown>): void {
+  const entry = {
+    event: details.event === 'prowlpay_checkout_provider_rejection' ? details.event : 'prowlpay_checkout_provider_result',
+    order_reference: cleanText(String(details.order_reference || ''), 40) || null,
+    transaction_id: typeof details.transaction_id === 'string' && UUID_RE.test(details.transaction_id) ? details.transaction_id : null,
+    merchant_reference: /^[A-Z0-9]{1,24}$/.test(String(details.merchant_reference || '')) ? details.merchant_reference : null,
+    provider_request_attempted: details.provider_request_attempted === true,
+    provider_response_received: details.provider_response_received === true,
+    provider_http_status: Number.isInteger(details.provider_http_status) ? details.provider_http_status : null,
+    provider_code: typeof details.provider_code === 'string' && SAFE_PROVIDER_CODES.has(details.provider_code) ? details.provider_code : 'UNCLASSIFIED',
+    provider_message: typeof details.provider_message === 'string' && /^[a-z_]{1,48}$/.test(details.provider_message) ? details.provider_message : 'message_unavailable',
+    provider_reference: safeProviderReference(details.provider_reference)
+  }
+  console[level](JSON.stringify(entry))
 }
 
 async function handleStatus(request: Request, admin: any, auth: AuthContext, input: any, baseUrl: string, key: string): Promise<Response> {
@@ -106,25 +127,25 @@ async function handleStatus(request: Request, admin: any, auth: AuthContext, inp
   let order: any = null
   let transaction: any = null
   if (auth.userId && auth.confirmed) {
-    const { data, error } = await admin.from('orders').select('id,order_reference,order_status,payment_status,total_kes,currency_code,user_id,payment_transactions(id,status,amount_kes,provider_reference,provider_transaction_id,merchant_reference,mpesa_receipt,created_at)')
+    const { data, error } = await admin.from('orders').select('id,order_reference,order_status,payment_status,total_kes,currency_code,user_id,payment_transactions(id,status,amount_kes,provider_reference,provider_transaction_id,merchant_reference,mpesa_receipt,reconciliation_required,created_at)')
       .eq('id', orderId).eq('user_id', auth.userId).maybeSingle()
     if (error) return json(503, { error: 'Order status is temporarily unavailable.' }, request.headers.get('origin'))
     order = data
     transaction = (data?.payment_transactions || []).find((row: any) => row.id === transactionId)
   } else {
-    const token = typeof input.guest_access_token === 'string' && /^[0-9a-f]{64}$/i.test(input.guest_access_token) ? input.guest_access_token.toLowerCase() : ''
+    const token = typeof input.guest_access_token === 'string' && await verifyGuestToken(input.guest_access_token, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '', false) ? input.guest_access_token.toLowerCase() : ''
     if (!token) return json(403, { error: 'Order access could not be verified.' }, request.headers.get('origin'))
     const hash = await sha256Hex(token)
     const { data, error } = await admin.rpc('get_prowlpay_guest_order_status', { p_order_id: orderId, p_token_hash: hash })
     if (error) return json(503, { error: 'Order status is temporarily unavailable.' }, request.headers.get('origin'))
     order = data
-    const { data: txRows, error: txError } = await admin.from('payment_transactions').select('id,status,amount_kes,provider_reference,provider_transaction_id,mpesa_receipt,created_at').eq('order_id', orderId).limit(10)
+    const { data: txRows, error: txError } = await admin.from('payment_transactions').select('id,status,amount_kes,provider_reference,provider_transaction_id,mpesa_receipt,reconciliation_required,created_at').eq('order_id', orderId).limit(10)
     if (txError) return json(503, { error: 'Order status is temporarily unavailable.' }, request.headers.get('origin'))
     transaction = (txRows || []).find((row: any) => row.id === transactionId)
   }
   if (!order || !transaction) return json(404, { error: 'Order status was not found.' }, request.headers.get('origin'))
 
-  if (transaction.provider_reference && ['pending', 'processing', 'requires_action'].includes(transaction.status)) {
+  if (transaction.provider_reference && (['pending', 'processing', 'requires_action'].includes(transaction.status) || transaction.reconciliation_required === true)) {
     try {
       const statusUrl = baseUrl.replace(/\/$/, '') + '/stk-push/' + encodeURIComponent(transaction.provider_reference) + '/status'
       const response = await fetch(statusUrl, { headers: { authorization: 'Bearer ' + key, accept: 'application/json' }, signal: AbortSignal.timeout(10000) })
@@ -133,8 +154,8 @@ async function handleStatus(request: Request, admin: any, auth: AuthContext, inp
         const result = provider?.data
         const status = String(result?.status || '').toUpperCase()
         const amount = Number(result?.amount)
-        if (provider?.success === true && Number.isInteger(amount) && amount === Number(transaction.amount_kes) && ['SUCCESS', 'FAILED', 'PENDING'].includes(status)) {
-          const eventType = status === 'SUCCESS' ? 'payment.success' : status === 'FAILED' ? 'payment.failed' : 'payment.pending'
+        if (provider?.success === true && Number.isInteger(amount) && amount === Number(transaction.amount_kes) && ['SUCCESS', 'FAILED', 'CANCELLED', 'EXPIRED', 'PENDING'].includes(status)) {
+          const eventType = status === 'SUCCESS' ? 'payment.success' : ['FAILED', 'CANCELLED', 'EXPIRED'].includes(status) ? 'payment.failed' : 'payment.pending'
           const sourceId = cleanText(result?.id || result?.mpesaRef || status, 140)
           await admin.rpc('record_prowlpay_event', {
             p_event_id: 'status:' + transaction.id + ':' + status + ':' + sourceId,
@@ -143,14 +164,15 @@ async function handleStatus(request: Request, admin: any, auth: AuthContext, inp
             p_provider_transaction_id: cleanText(result?.id, 200) || null,
             p_amount: amount,
             p_currency: 'KES',
-            p_mpesa_receipt: cleanText(result?.mpesaRef, 80) || null
+            p_mpesa_receipt: cleanText(result?.mpesaRef, 80) || null,
+            p_authoritative: true
           })
         }
       }
     } catch (_) { /* Status polling is advisory; never translate a network error into a payment failure. */ }
   }
 
-  const { data: fresh, error: freshError } = await admin.from('orders').select('id,order_reference,order_status,payment_status,total_kes,currency_code,payment_transactions(id,status,amount_kes,provider_reference,provider_transaction_id,merchant_reference,mpesa_receipt,created_at)')
+  const { data: fresh, error: freshError } = await admin.from('orders').select('id,order_reference,order_status,payment_status,total_kes,currency_code,payment_transactions(id,status,amount_kes,provider_reference,provider_transaction_id,merchant_reference,mpesa_receipt,reconciliation_required,created_at)')
     .eq('id', orderId).maybeSingle()
   if (freshError || !fresh) return json(503, { error: 'Order status is temporarily unavailable.' }, request.headers.get('origin'))
   return json(200, { order: fresh }, request.headers.get('origin'))
@@ -186,6 +208,26 @@ Deno.serve(async (request: Request) => {
   if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return json(413, { error: 'Request is too large.' }, origin)
   let input: any
   try { input = JSON.parse(raw) } catch (_) { return json(400, { error: 'Request body is invalid.' }, origin) }
+
+  if (input?.action === 'guest-session') {
+    if (auth.userId && !auth.confirmed) return json(403, { error: 'Confirm your email before continuing.' }, origin)
+    if (auth.userId && auth.confirmed) return json(200, { guest_access_token: null }, origin)
+    const clientIp = trustedClientIp(request)
+    if (!clientIp) {
+      console.error(JSON.stringify({ event: 'prowlpay_guest_session_unavailable', reason: 'trusted_client_ip_missing' }))
+      return json(503, { error: 'Secure checkout could not establish your session. Please try again shortly.' }, origin)
+    }
+    let ipHash: string
+    try { ipHash = await hmacSha256Hex(serviceKey, 'ip:' + clientIp) }
+    catch (_) { return json(503, { error: 'Secure checkout could not establish your session. Please try again shortly.' }, origin) }
+    const { data: allowed, error } = await admin.rpc('consume_prowlpay_guest_session_issue', { p_client_ip_hash: ipHash })
+    if (error) {
+      console.error(JSON.stringify({ event: 'prowlpay_guest_session_unavailable', reason: 'limiter_rpc_failed', code: /^[0-9A-Z]{5}$/.test(String(error.code || '')) ? error.code : 'UNKNOWN' }))
+      return json(503, { error: 'Secure checkout could not establish your session. Please try again shortly.' }, origin)
+    }
+    if (allowed !== true) return json(429, { error: 'Checkout has reached its temporary request limit. Please wait and try again.' }, origin)
+    return json(200, { guest_access_token: await issueGuestToken(serviceKey) }, origin)
+  }
 
   if (input?.action === 'availability') {
     const { data: delivery, error } = await admin.from('business_settings').select('setting_value')
@@ -249,10 +291,24 @@ Deno.serve(async (request: Request) => {
   let userId: string | null = auth.userId && auth.confirmed ? auth.userId : null
   if (!userId) {
     if (auth.userId && !auth.confirmed) return json(403, { error: 'Confirm your email or sign out to continue with secure guest checkout.' }, origin)
-    guestToken = typeof input.guest_access_token === 'string' && /^[0-9a-f]{64}$/i.test(input.guest_access_token) ? input.guest_access_token.toLowerCase() : randomToken()
+    if (!await verifyGuestToken(input.guest_access_token, serviceKey, true)) return json(403, { error: 'Secure checkout session is missing or expired. Refresh checkout and try again.' }, origin)
+    guestToken = String(input.guest_access_token).toLowerCase()
   }
   const guestHash = guestToken ? await sha256Hex(guestToken) : null
-  if (!await rateLimitGuest(request, admin, serviceKey)) return json(429, { error: 'Checkout has reached its temporary request limit. Please wait and try again.' }, origin)
+  const clientIp = trustedClientIp(request)
+  if (!clientIp) {
+    console.error(JSON.stringify({ event: 'prowlpay_checkout_rate_limit_unavailable', reason: 'trusted_client_ip_missing', stk_request_attempted: false }))
+    return json(503, { error: 'Checkout security checks are temporarily unavailable. Please try again shortly.' }, origin)
+  }
+  let customerSessionHash = ''
+  let clientIpHash = ''
+  try {
+    customerSessionHash = await hmacSha256Hex(serviceKey, (userId ? 'user:' + userId : 'guest:' + guestToken))
+    clientIpHash = await hmacSha256Hex(serviceKey, 'ip:' + clientIp)
+  } catch (_) {
+    console.error(JSON.stringify({ event: 'prowlpay_checkout_rate_limit_unavailable', reason: 'key_derivation_failed', stk_request_attempted: false }))
+    return json(503, { error: 'Checkout security checks are temporarily unavailable. Please try again shortly.' }, origin)
+  }
 
   const { data: delivery, error: deliveryError } = await admin.from('business_settings').select('setting_value')
     .eq('setting_key', 'checkout.delivery_fee_kes').maybeSingle()
@@ -263,15 +319,24 @@ Deno.serve(async (request: Request) => {
   try { channel = await getBankChannel(baseUrl, providerKey) }
   catch (error) { return json(503, { error: error instanceof Error ? error.message : 'Merchant settlement channel is not ready.' }, origin) }
 
-  const { data: checkout, error: createError } = await admin.rpc('create_prowlpay_checkout', {
+  const { data: checkout, error: createError } = await admin.rpc('create_prowlpay_checkout_v2', {
     p_idempotency_key: idempotencyKey, p_user_id: userId, p_customer_name: name,
     p_customer_email: email, p_customer_telephone: phone, p_shipping_address: safeAddress,
-    p_items: normalizedItems, p_guest_access_token_hash: guestHash
+    p_items: normalizedItems, p_guest_access_token_hash: guestHash,
+    p_customer_session_hash: customerSessionHash, p_client_ip_hash: clientIpHash
   })
   if (createError) {
     if (String(createError.message || '').includes('Delivery fee is not configured')) return json(422, { error: 'Checkout is not available yet: the shop delivery fee has not been configured. Please contact the store before placing an order.' }, origin)
     if (String(createError.message || '').includes('no longer available')) return json(409, { error: 'A product or quantity in your cart is no longer available. Review your cart and try again.' }, origin)
-    return json(400, { error: 'The order could not be validated. Review your details and cart, then try again.' }, origin)
+    if (createError.code === '22023') return json(400, { error: 'The order could not be validated. Review your details and cart, then try again.' }, origin)
+    if (createError.code === '42501') return json(403, { error: 'This checkout request could not be authorized.' }, origin)
+    console.error(JSON.stringify({ event: 'prowlpay_checkout_prepare_failed', stage: 'create_order_rpc', code: /^[0-9A-Z]{5}$/.test(String(createError.code || '')) ? createError.code : 'UNKNOWN', stk_request_attempted: false }))
+    return json(503, { error: 'Checkout security checks are temporarily unavailable. Please try again shortly.' }, origin)
+  }
+  if (checkout?.rate_limited === true) {
+    const limitScope = checkout.rate_limit_scope === 'customer_session' ? 'customer_session' : 'ip'
+    console.warn(JSON.stringify({ event: 'prowlpay_checkout_rate_limited', scope: limitScope, order_created: false, stk_request_attempted: false }))
+    return json(429, { error: 'Checkout has reached its temporary request limit. Please wait and try again.' }, origin)
   }
   if (!checkout || !checkout.transaction_id || !checkout.order_id) return json(503, { error: 'Checkout could not be prepared.' }, origin)
   const baseResult: Record<string, unknown> = {
@@ -289,7 +354,13 @@ Deno.serve(async (request: Request) => {
     return json(200, { order: baseResult, message: 'Payment initiation is already being processed. Check the status before trying again.' }, origin)
   }
 
+  let providerRequestAttempted = false
+  let providerResponseReceived = false
+  let providerHttpStatus: number | null = null
+  let providerReference: string | null = null
+  let providerDiagnosticLogged = false
   try {
+    providerRequestAttempted = true
     const response = await fetch(baseUrl.replace(/\/$/, '') + '/stk-push', {
       method: 'POST', headers: { authorization: 'Bearer ' + providerKey, 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({
@@ -298,21 +369,62 @@ Deno.serve(async (request: Request) => {
       }),
       signal: AbortSignal.timeout(20000)
     })
+    providerResponseReceived = true
+    providerHttpStatus = response.status
     const payload = await response.json().catch(() => ({}))
     const data = payload?.data || {}
+    providerReference = safeProviderReference(data.provider_reference || payload?.provider_reference)
+    logProviderDiagnostic(response.status >= 400 && response.status < 500 ? 'warn' : 'info', {
+      event: response.status >= 400 && response.status < 500 ? 'prowlpay_checkout_provider_rejection' : 'prowlpay_checkout_provider_result',
+      order_reference: checkout.order_reference,
+      transaction_id: checkout.transaction_id,
+      merchant_reference: checkout.merchant_reference,
+      provider_request_attempted: true,
+      provider_response_received: true,
+      provider_http_status: response.status,
+      provider_code: safeProviderCode(payload),
+      provider_message: safeProviderMessage(payload),
+      provider_reference: providerReference
+    })
+    providerDiagnosticLogged = true
     if (response.ok && payload?.success === true && typeof data.provider_reference === 'string' && data.provider_reference.length <= 200) {
-      await admin.rpc('record_prowlpay_initiation', { p_transaction_id: checkout.transaction_id, p_provider_reference: data.provider_reference, p_result: 'accepted' })
+      const { error: recordError } = await admin.rpc('record_prowlpay_initiation', { p_transaction_id: checkout.transaction_id, p_provider_reference: data.provider_reference, p_result: 'accepted' })
+      if (recordError) throw recordError
       baseResult.payment_status = 'requires_action'
       baseResult.provider_reference = data.provider_reference
       return json(200, { order: baseResult, message: 'Payment prompt requested. Confirm on your phone; order status changes only after provider confirmation.' }, origin)
     }
     if (response.status >= 400 && response.status < 500) {
-      await admin.rpc('record_prowlpay_initiation', { p_transaction_id: checkout.transaction_id, p_provider_reference: null, p_result: 'rejected' })
+      const { error: recordError } = await admin.rpc('record_prowlpay_initiation', { p_transaction_id: checkout.transaction_id, p_provider_reference: null, p_result: 'rejected' })
+      if (recordError) throw recordError
       return json(502, { order: baseResult, error: 'ProwlPay rejected the payment request. No successful payment was recorded; contact the store if your phone displayed a prompt.' }, origin)
     }
     // Ambiguous server/network failures retain processing and inventory reservation. Never retry a potentially accepted charge automatically.
     return json(202, { order: baseResult, message: 'The payment request is awaiting provider confirmation. Do not submit it again; refresh the order status.' }, origin)
   } catch (_) {
+    if (!providerDiagnosticLogged) {
+      logProviderDiagnostic('warn', {
+        event: 'prowlpay_checkout_provider_result',
+        order_reference: checkout.order_reference,
+        transaction_id: checkout.transaction_id,
+        merchant_reference: checkout.merchant_reference,
+        provider_request_attempted: providerRequestAttempted,
+        provider_response_received: providerResponseReceived,
+        provider_http_status: providerHttpStatus,
+        provider_code: 'UNCLASSIFIED',
+        provider_message: providerResponseReceived ? 'response_processing_error' : 'transport_error',
+        provider_reference: providerReference
+      })
+    } else {
+      console.error(JSON.stringify({
+        event: 'prowlpay_checkout_state_record_failed',
+        transaction_id: UUID_RE.test(String(checkout.transaction_id || '')) ? checkout.transaction_id : null,
+        provider_request_attempted: providerRequestAttempted,
+        provider_response_received: providerResponseReceived,
+        provider_http_status: providerHttpStatus,
+        provider_reference: providerReference
+      }))
+    }
     return json(202, { order: baseResult, message: 'The payment request may still be processing. Do not submit it again; refresh the order status.' }, origin)
   }
 })

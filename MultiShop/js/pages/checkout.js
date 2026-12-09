@@ -309,14 +309,27 @@
         return value;
     }
     function guestAccessToken() {
-        let value = '';
-        try { value = window.sessionStorage.getItem(guestKey) || ''; } catch (_) {}
-        if (!/^[0-9a-f]{64}$/i.test(value)) {
-            const bytes = window.crypto.getRandomValues(new Uint8Array(32));
-            value = Array.from(bytes, function (byte) { return byte.toString(16).padStart(2, '0'); }).join('');
-            try { window.sessionStorage.setItem(guestKey, value); } catch (_) {}
+        try {
+            const value = window.sessionStorage.getItem(guestKey) || '';
+            if (!/^[0-9a-f]{10,16}\.[0-9a-f]{64}\.[0-9a-f]{64}$/i.test(value)) return '';
+            const issuedAt = Number.parseInt(value.split('.')[0], 16);
+            return Number.isSafeInteger(issuedAt) && Date.now() - issuedAt <= 29 * 24 * 60 * 60 * 1000 ? value : '';
+        } catch (_) { return ''; }
+    }
+    async function ensureGuestAccessToken() {
+        if (supabase && supabase.auth && typeof supabase.auth.getSession === 'function') {
+            const result = await supabase.auth.getSession();
+            if (result && result.data && result.data.session && result.data.session.user) return '';
         }
-        return value;
+        const existing = guestAccessToken();
+        if (existing) return existing;
+        const result = await invoke({ action: 'guest-session' });
+        const token = result && typeof result.guest_access_token === 'string' ? result.guest_access_token : '';
+        if (!/^[0-9a-f]{10,16}\.[0-9a-f]{64}\.[0-9a-f]{64}$/i.test(token)) {
+            throw new Error('Secure checkout could not create a guest session. Please refresh and try again.');
+        }
+        try { window.sessionStorage.setItem(guestKey, token); } catch (_) {}
+        return token;
     }
     async function invoke(body) {
         if (!supabase || !supabase.functions) throw new Error('Secure checkout service is not available. Refresh the page or contact the store.');
@@ -364,18 +377,19 @@
         }
         busy = true; updateButton();
         const details = detail;
-        const body = {
-            action: 'start', idempotency_key: idempotencyKey(), guest_access_token: guestAccessToken(), ...details,
-            items: items.map(function (entry) { return { product_id: entry.id, quantity: entry.quantity }; })
-        };
         try {
+            const token = await ensureGuestAccessToken();
+            const body = {
+                action: 'start', idempotency_key: idempotencyKey(), guest_access_token: token, ...details,
+                items: items.map(function (entry) { return { product_id: entry.id, quantity: entry.quantity }; })
+            };
             const result = await invoke(body);
             const order = result.order || {};
             if (order.guest_access_token) {
                 try { window.sessionStorage.setItem(guestKey, order.guest_access_token); } catch (_) {}
             }
             if (order.order_id && order.transaction_id) {
-                lastOrder = { order_id: order.order_id, transaction_id: order.transaction_id };
+                lastOrder = { order_id: order.order_id, transaction_id: order.transaction_id, guest_access_token: order.guest_access_token || token };
                 try { window.sessionStorage.setItem(statusKey, JSON.stringify(lastOrder)); } catch (_) {}
             }
             setMessage(result.message || 'Checkout request recorded. Payment is not complete until ProwlPay confirms it.');
@@ -394,7 +408,7 @@
         if (!lastOrder) { showError('No recent order is available in this browser session.'); return; }
         showError('');
         try {
-            const token = window.sessionStorage.getItem(guestKey) || '';
+            const token = lastOrder.guest_access_token || window.sessionStorage.getItem(guestKey) || '';
             const result = await invoke({ action: 'status', order_id: lastOrder.order_id, transaction_id: lastOrder.transaction_id, guest_access_token: token });
             const order = result.order || {};
             const payment = (order.payment_transactions || []).find(function (item) { return item.id === lastOrder.transaction_id; }) || {};
