@@ -65,10 +65,9 @@ async function getBankChannel(baseUrl: string, key: string): Promise<{ id: strin
   if (!response.ok) throw new Error('Payment channel lookup failed (' + response.status + ').')
   const payload = await response.json()
   const rows = Array.isArray(payload?.data) ? payload.data : []
-  const banks = rows.filter((row: any) => row && row.method === 'BANK' && typeof row.id === 'string')
-  const cooperative = banks.filter((row: any) => /co[- ]?operative/i.test(String(row.label || '')))
-  const selected = cooperative.length === 1 ? cooperative[0] : null
-  if (!selected) throw new Error(banks.length ? 'The provider did not return one uniquely labelled Co-operative Bank settlement channel. Checkout is blocked until the destination is verified.' : 'No active bank payment channel was returned for this merchant.')
+  const favoriteBanks = rows.filter((row: any) => row && row.method === 'BANK' && typeof row.id === 'string' && row.isFavorite === true)
+  const selected = favoriteBanks.length === 1 ? favoriteBanks[0] : null
+  if (!selected) throw new Error('The provider did not return exactly one favorited BANK settlement channel. Checkout is blocked until the destination is verified.')
   return { id: selected.id, label: cleanText(selected.label, 100) }
 }
 
