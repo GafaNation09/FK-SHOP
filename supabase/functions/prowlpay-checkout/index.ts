@@ -181,7 +181,7 @@ Deno.serve(async (request: Request) => {
 
   let raw = ''
   try { raw = await request.text() } catch (_) { return json(400, { error: 'Request body is invalid.' }, origin) }
-  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return json(413, { error: 'Checkout request is too large.' }, origin)
+  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return json(413, { error: 'Request is too large.' }, origin)
   let input: any
   try { input = JSON.parse(raw) } catch (_) { return json(400, { error: 'Request body is invalid.' }, origin) }
 
