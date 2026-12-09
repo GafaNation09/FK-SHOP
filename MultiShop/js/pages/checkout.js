@@ -7,12 +7,21 @@
     const submitButton = form.querySelector('[data-checkout-submit]');
     const errorBox = form.querySelector('[data-checkout-error]');
     const messageBox = form.querySelector('[data-checkout-message]');
+    const fieldsPanel = form.querySelector('[data-checkout-fields]');
+    const savedPanel = form.querySelector('[data-checkout-saved-summary]');
+    const savedContent = form.querySelector('[data-checkout-saved-content]');
+    const savedStatus = form.querySelector('[data-checkout-saved-status]');
+    const profileStatus = form.querySelector('[data-checkout-profile-status]');
+    const saveButton = form.querySelector('[data-checkout-save]');
+    const editButton = form.querySelector('[data-checkout-edit]');
     const statusKey = 'kcbf.checkout.last-order.v1';
     const guestKey = 'kcbf.checkout.guest-token.v1';
     let supabase = null;
     let availability = null;
     let busy = false;
     let lastOrder = null;
+    let profileUser = null;
+    let profileLoadVersion = 0;
 
     function money(value) {
         const amount = Number(value);
@@ -101,6 +110,177 @@
         if (!shippingDifferent) address.delivery_instructions = get('delivery_instructions');
         return { customer_name: [get('first_name'), get('last_name')].filter(Boolean).join(' '), customer_email: get('email'), phone: get('phone'), shipping_address: address };
     }
+    function setProfileStatus(text, withSignIn) {
+        if (!profileStatus) return;
+        profileStatus.replaceChildren(document.createTextNode(text || ''));
+        if (withSignIn) {
+            const link = document.createElement('a');
+            link.href = '/multishop/account.html?returnTo=%2Fmultishop%2Fcheckout.html';
+            link.textContent = 'Sign in';
+            profileStatus.append(document.createTextNode(' '), link);
+        }
+    }
+    function setField(name, value) {
+        const field = form.querySelector('[data-checkout-field="' + name + '"]');
+        if (field) field.value = value == null ? '' : String(value);
+    }
+    function showEditDetails() {
+        if (fieldsPanel) fieldsPanel.hidden = false;
+        if (savedPanel) savedPanel.hidden = true;
+    }
+    function showSavedDetails(detail) {
+        const address = detail.shipping_address || {};
+        const addressParts = [
+            address.address_line_1, address.address_line_2,
+            [address.city, address.county].filter(Boolean).join(', '),
+            address.postal_code, address.country
+        ].filter(Boolean);
+        const rows = [
+            ['Name', detail.customer_name],
+            ['Email', detail.customer_email],
+            ['M-Pesa number', detail.phone],
+            ['Delivery address', addressParts.join(', ')],
+            ['Delivery instructions', address.delivery_instructions]
+        ].filter(function (row) { return Boolean(row[1]); });
+        if (savedContent) {
+            savedContent.replaceChildren();
+            rows.forEach(function (row) {
+                const paragraph = document.createElement('p');
+                paragraph.className = 'mb-1';
+                const label = document.createElement('strong');
+                label.textContent = row[0] + ': ';
+                paragraph.append(label, document.createTextNode(String(row[1])));
+                savedContent.appendChild(paragraph);
+            });
+        }
+        if (savedStatus) savedStatus.textContent = 'Saved to your account. Select Edit details if you need to change them.';
+        if (fieldsPanel) fieldsPanel.hidden = true;
+        if (savedPanel) savedPanel.hidden = false;
+    }
+    function syncShippingRequirements() {
+        const useAlternate = Boolean(document.querySelector('#shipto')?.checked);
+        ['address_line_1', 'city', 'county', 'country'].forEach(function (name) {
+            const primary = form.querySelector('[data-checkout-field="' + name + '"]');
+            const alternate = form.querySelector('[data-shipping-field="' + name + '"]');
+            if (primary) primary.required = !useAlternate;
+            if (alternate) alternate.required = useAlternate;
+        });
+    }
+    function clearProfileFields() {
+        form.querySelectorAll('[data-checkout-field], [data-shipping-field]').forEach(function (field) { field.value = ''; });
+        setField('country', 'KE');
+        const differentAddress = document.querySelector('#shipto');
+        if (differentAddress) differentAddress.checked = false;
+        const alternateAddress = document.querySelector('#shipping-address');
+        if (alternateAddress) alternateAddress.classList.remove('show');
+        syncShippingRequirements();
+        showEditDetails();
+    }
+    async function loadCustomerProfile(session) {
+        const version = ++profileLoadVersion;
+        const user = session && session.user ? session.user : null;
+        if (!user) {
+            if (profileUser) clearProfileFields();
+            profileUser = null;
+            setProfileStatus('Sign in to save details to your account. Guests can continue without saving.', true);
+            return;
+        }
+        if (profileUser && profileUser.id !== user.id) clearProfileFields();
+        profileUser = user;
+        setProfileStatus('Your details are private to your account. Save after editing to update them.', false);
+        let result;
+        try {
+            result = await supabase.from('customer_profiles')
+                .select('full_name,telephone,checkout_shipping_address')
+                .eq('user_id', user.id)
+                .maybeSingle();
+        } catch (_) {
+            setProfileStatus('Saved details could not be loaded. You can still enter details for this checkout.', false);
+            return;
+        }
+        if (version !== profileLoadVersion || !profileUser || profileUser.id !== user.id) return;
+        if (result.error) {
+            setProfileStatus('Saved details could not be loaded. You can still enter details for this checkout.', false);
+            return;
+        }
+        const profile = result.data || {};
+        const metadataName = user.user_metadata && typeof user.user_metadata.full_name === 'string' ? user.user_metadata.full_name : '';
+        const fullName = String(profile.full_name || metadataName).trim();
+        const nameParts = fullName.split(/\s+/).filter(Boolean);
+        setField('first_name', nameParts.shift() || '');
+        setField('last_name', nameParts.join(' '));
+        setField('email', user.email || '');
+        setField('phone', profile.telephone || '');
+        const address = profile.checkout_shipping_address && typeof profile.checkout_shipping_address === 'object' && !Array.isArray(profile.checkout_shipping_address)
+            ? profile.checkout_shipping_address : null;
+        if (address) {
+            setField('address_line_1', address.address_line_1);
+            setField('address_line_2', address.address_line_2);
+            setField('country', address.country || 'KE');
+            setField('city', address.city);
+            setField('county', address.county);
+            setField('postal_code', address.postal_code);
+            setField('delivery_instructions', address.delivery_instructions);
+        }
+        const detail = readForm();
+        const addressReady = detail.shipping_address.country === 'KE' && Boolean(detail.shipping_address.address_line_1 && detail.shipping_address.city && detail.shipping_address.county);
+        if (fullName && detail.customer_email && detail.phone && addressReady) showSavedDetails(detail);
+        else {
+            showEditDetails();
+            setProfileStatus('Complete your delivery details, then select Save delivery details to store them securely in your account.', false);
+        }
+    }
+    async function saveCustomerProfile() {
+        if (!supabase || !supabase.auth) {
+            setProfileStatus('Account services are not available. Your details have not been saved.', false);
+            return;
+        }
+        let sessionResult;
+        try { sessionResult = await supabase.auth.getSession(); }
+        catch (_) {
+            setProfileStatus('Your account session could not be verified. Refresh and try again.', false);
+            return;
+        }
+        if (sessionResult.error) {
+            setProfileStatus('Your account session could not be verified. Refresh and try again.', false);
+            return;
+        }
+        const user = sessionResult.data && sessionResult.data.session && sessionResult.data.session.user;
+        if (!user) {
+            setProfileStatus('Sign in before saving details to your account. Guests can continue without saving.', true);
+            return;
+        }
+        if (!user.email_confirmed_at) {
+            setProfileStatus('Confirm your email before saving account details.', true);
+            return;
+        }
+        syncShippingRequirements();
+        if (!form.reportValidity()) return;
+        const detail = readForm();
+        const address = detail.shipping_address;
+        if (!detail.customer_name || !detail.customer_email || !detail.phone || !address.address_line_1 || !address.city || !address.county || address.country !== 'KE') {
+            setProfileStatus('Complete your name, email, phone, and Kenya delivery address before saving.', false);
+            return;
+        }
+        if (saveButton) saveButton.disabled = true;
+        setProfileStatus('Saving your details to your account…', false);
+        try {
+            const result = await supabase.from('customer_profiles').upsert({
+                user_id: user.id,
+                full_name: detail.customer_name,
+                telephone: detail.phone,
+                checkout_shipping_address: address
+            }, { onConflict: 'user_id' });
+            if (result.error) throw result.error;
+            const activeSession = await supabase.auth.getSession();
+            if (activeSession.error || !activeSession.data.session || activeSession.data.session.user.id !== user.id || !profileUser || profileUser.id !== user.id) return;
+            showSavedDetails(detail);
+        } catch (_) {
+            setProfileStatus('Could not save your details. The form is still available; please try again.', false);
+        } finally {
+            if (saveButton) saveButton.disabled = false;
+        }
+    }
     function idempotencyKey() {
         let value = '';
         try { value = window.sessionStorage.getItem('kcbf.checkout.idempotency.v1') || ''; } catch (_) {}
@@ -152,6 +332,7 @@
         event.preventDefault();
         showError('');
         if (busy) return;
+        syncShippingRequirements();
         if (!form.reportValidity()) return;
         const items = cartItems();
         if (!items.length) { showError('Your cart is empty or contains products that cannot be purchased.'); return; }
@@ -211,15 +392,40 @@
         } catch (error) { showError(error && error.message ? error.message : 'Order status could not be refreshed.'); }
     }
     form.addEventListener('submit', submit);
+    const differentAddress = document.querySelector('#shipto');
+    if (differentAddress) differentAddress.addEventListener('change', syncShippingRequirements);
+    syncShippingRequirements();
+    if (saveButton) saveButton.addEventListener('click', saveCustomerProfile);
+    if (editButton) editButton.addEventListener('click', function () {
+        showEditDetails();
+        setProfileStatus('Edit your details, then save again to update your account.', false);
+        const firstName = form.querySelector('[data-checkout-field="first_name"]');
+        if (firstName) firstName.focus();
+    });
     const check = document.querySelector('[data-checkout-status-refresh]');
     if (check) check.addEventListener('click', refreshStatus);
     api.ready.then(function () { renderCart(); }).catch(function () { renderCart(); });
-    Promise.resolve(api.backendReady).then(function (client) {
+    Promise.resolve(api.backendReady).then(async function (client) {
         supabase = client;
         if (!supabase) throw new Error('Secure checkout is not available.');
+        try {
+            const sessionResult = await supabase.auth.getSession();
+            if (sessionResult.error) setProfileStatus('Your account session could not be verified. You can still enter details for this checkout.', false);
+            else await loadCustomerProfile(sessionResult.data && sessionResult.data.session);
+        } catch (_) {
+            setProfileStatus('Your account session could not be verified. You can still enter details for this checkout.', false);
+        }
+        if (supabase.auth.onAuthStateChange) {
+            supabase.auth.onAuthStateChange(function (event, session) {
+                if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+                    window.setTimeout(function () { loadCustomerProfile(session); }, 0);
+                }
+            });
+        }
         return loadAvailability();
     }).catch(function () {
         availability = { ready: false, delivery_configured: false, payments_enabled: false };
+        setProfileStatus('Account services are unavailable. You can still enter details for this checkout.', false);
         setSummary(0, null); updateButton();
     });
 }(window, document));
