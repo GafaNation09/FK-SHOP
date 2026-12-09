@@ -103,7 +103,7 @@
                 card.appendChild(node('h5', 'Payment activity', 'small font-weight-bold mt-3 mb-1'));
                 const paymentList = node('ul', null, 'small pl-3 mb-2');
                 payments.forEach(function (payment) {
-                    paymentList.appendChild(node('li', humanizeStatus(payment.status) + ' — ' + money(payment.amount_kes, order.currency_code || 'KES') + ' — ' + dateText(payment.created_at)));
+                    paymentList.appendChild(node('li', humanizeStatus(payment.status) + ' — ' + money(payment.amount_kes, order.currency_code || 'KES') + (payment.provider_reference ? ' — Provider reference: ' + payment.provider_reference : '') + (payment.provider_transaction_id ? ' — Provider transaction: ' + payment.provider_transaction_id : '') + (payment.mpesa_receipt ? ' — M-Pesa receipt: ' + payment.mpesa_receipt : '') + ' — ' + dateText(payment.created_at)));
                 });
                 card.appendChild(paymentList);
             }
@@ -126,7 +126,7 @@
         orderRegion.replaceChildren(node('p', 'Loading your orders…', 'text-muted mb-0'));
         try {
             const result = await supabase.from('orders')
-                .select('id,order_reference,order_status,payment_status,total_kes,currency_code,created_at,order_items(id,product_name,quantity,line_total_kes),payment_transactions(id,status,amount_kes,created_at),order_status_history(id,previous_status,new_status,created_at)')
+                .select('id,order_reference,order_status,payment_status,total_kes,currency_code,created_at,order_items(id,product_name,quantity,line_total_kes),payment_transactions(id,status,amount_kes,provider_reference,provider_transaction_id,mpesa_receipt,created_at),order_status_history(id,previous_status,new_status,created_at)')
                 .eq('user_id', user.id)
                 .order('created_at', { ascending: false })
                 .limit(50);

@@ -544,7 +544,7 @@
         if (!transactions.length) paymentList.appendChild(document.createElement('li')).textContent = 'No payment transaction has been recorded.';
         transactions.forEach(function (payment) {
             const line = document.createElement('li');
-            line.textContent = String(payment.provider || 'Provider') + ' — ' + String(payment.status || 'unknown') + ' — KES ' + Number(payment.amount_kes || 0).toLocaleString('en-KE') + ' — ' + String(payment.created_at || 'Date unavailable');
+            line.textContent = String(payment.provider || 'Provider') + ' — ' + String(payment.status || 'unknown') + ' — KES ' + Number(payment.amount_kes || 0).toLocaleString('en-KE') + ' — provider ref: ' + String(payment.provider_reference || '—') + ' — M-Pesa receipt: ' + String(payment.mpesa_receipt || '—') + ' — ' + String(payment.created_at || 'Date unavailable');
             paymentList.appendChild(line);
         });
         wrapper.appendChild(paymentList);
@@ -575,7 +575,7 @@
         const body = document.querySelector('[data-orders-table]');
         if (shouldReset) { orderOffset = 0; if (body) body.replaceChildren(); }
         let query = client.from('orders')
-            .select('id,order_reference,user_id,order_status,payment_status,currency_code,total_kes,customer_name,customer_email,customer_telephone,shipping_address,admin_notes,created_at,order_items(id,product_name,quantity,line_total_kes),payment_transactions(id,provider,status,amount_kes,created_at),order_status_history(id,previous_status,new_status,created_at)')
+            .select('id,order_reference,user_id,order_status,payment_status,currency_code,total_kes,customer_name,customer_email,customer_telephone,shipping_address,admin_notes,created_at,order_items(id,product_name,quantity,line_total_kes),payment_transactions(id,provider,status,amount_kes,provider_reference,provider_transaction_id,mpesa_receipt,created_at),order_status_history(id,previous_status,new_status,created_at)')
             .order('created_at', { ascending: false });
         const statusFilter = document.querySelector('[data-order-status-filter]')?.value || 'all';
         const paymentFilter = document.querySelector('[data-order-payment-filter]')?.value || 'all';
@@ -1567,7 +1567,7 @@
         body.replaceChildren();
         transactions.forEach(function (payment) {
             const row = document.createElement('tr');
-            row.appendChild(makeCell(payment.provider || 'Provider unavailable'));
+            row.appendChild(makeCell((payment.provider || 'Provider unavailable') + (payment.provider_reference ? ' · ' + payment.provider_reference : '') + (payment.mpesa_receipt ? ' · Receipt ' + payment.mpesa_receipt : '')));
             row.appendChild(makeCell(humanizeStatus(payment.status)));
             row.appendChild(makeCell('KES ' + Number(payment.amount_kes || 0).toLocaleString('en-KE')));
             const actionCell = document.createElement('td');
@@ -1587,7 +1587,7 @@
         let range;
         try { range = getDashboardDateRange(); }
         catch (error) {
-            ['[data-metric-products]', '[data-metric-out-of-stock]', '[data-metric-limited-stock]', '[data-metric-categories]', '[data-metric-customers]', '[data-metric-orders]', '[data-metric-pending-orders]', '[data-metric-delivered-orders]', '[data-metric-cancelled-orders]', '[data-metric-revoked-orders]', '[data-metric-pending-payments]', '[data-metric-paid-payments]', '[data-metric-failed-payments]', '[data-metric-refunded-payments]'].forEach(function (selector) { setDashboardMetric(selector, null); });
+            ['[data-metric-products]', '[data-metric-out-of-stock]', '[data-metric-limited-stock]', '[data-metric-categories]', '[data-metric-customers]', '[data-metric-orders]', '[data-metric-pending-orders]', '[data-metric-delivered-orders]', '[data-metric-cancelled-orders]', '[data-metric-revoked-orders]', '[data-metric-pending-payments]', '[data-metric-paid-payments]', '[data-metric-failed-payments]', '[data-metric-processing-payments]', '[data-metric-action-payments]', '[data-metric-cancelled-payments]', '[data-metric-revoked-payments]', '[data-metric-refunded-payments]'].forEach(function (selector) { setDashboardMetric(selector, null); });
             const label = document.querySelector('[data-dashboard-range-label]');
             if (label) label.textContent = 'Invalid reporting range.';
             if (errorBox) { errorBox.textContent = error.message || 'Choose a valid reporting range.'; errorBox.hidden = false; }
@@ -1595,7 +1595,7 @@
         }
         const label = document.querySelector('[data-dashboard-range-label]');
         if (label) label.textContent = 'Orders and payments: ' + range.label + '. Customer/catalog totals are all-time.';
-        ['[data-metric-products]', '[data-metric-out-of-stock]', '[data-metric-limited-stock]', '[data-metric-categories]', '[data-metric-customers]', '[data-metric-orders]', '[data-metric-pending-orders]', '[data-metric-delivered-orders]', '[data-metric-cancelled-orders]', '[data-metric-revoked-orders]', '[data-metric-pending-payments]', '[data-metric-paid-payments]', '[data-metric-failed-payments]', '[data-metric-refunded-payments]'].forEach(function (selector) { setDashboardMetric(selector, null); });
+        ['[data-metric-products]', '[data-metric-out-of-stock]', '[data-metric-limited-stock]', '[data-metric-categories]', '[data-metric-customers]', '[data-metric-orders]', '[data-metric-pending-orders]', '[data-metric-delivered-orders]', '[data-metric-cancelled-orders]', '[data-metric-revoked-orders]', '[data-metric-pending-payments]', '[data-metric-paid-payments]', '[data-metric-failed-payments]', '[data-metric-processing-payments]', '[data-metric-action-payments]', '[data-metric-cancelled-payments]', '[data-metric-revoked-payments]', '[data-metric-refunded-payments]'].forEach(function (selector) { setDashboardMetric(selector, null); });
 
         const storeAdmin = Boolean(membership && membership.status === 'active' && ['admin', 'super_admin'].includes(membership.role));
         const jobs = [
@@ -1612,6 +1612,10 @@
             ['[data-metric-pending-payments]', storeAdmin ? countRows('payment_transactions', { status: 'pending' }, range) : Promise.resolve(null)],
             ['[data-metric-paid-payments]', storeAdmin ? countRows('payment_transactions', { status: 'paid' }, range) : Promise.resolve(null)],
             ['[data-metric-failed-payments]', storeAdmin ? countRows('payment_transactions', { status: 'failed' }, range) : Promise.resolve(null)],
+            ['[data-metric-processing-payments]', storeAdmin ? countRows('payment_transactions', { status: 'processing' }, range) : Promise.resolve(null)],
+            ['[data-metric-action-payments]', storeAdmin ? countRows('payment_transactions', { status: 'requires_action' }, range) : Promise.resolve(null)],
+            ['[data-metric-cancelled-payments]', storeAdmin ? countRows('payment_transactions', { status: 'cancelled' }, range) : Promise.resolve(null)],
+            ['[data-metric-revoked-payments]', storeAdmin ? countRows('payment_transactions', { status: 'revoked' }, range) : Promise.resolve(null)],
             ['[data-metric-refunded-payments]', storeAdmin ? countRows('payment_transactions', { status: ['refunded', 'partially_refunded'] }, range) : Promise.resolve(null)]
         ];
         if (storeAdmin) {
@@ -1624,7 +1628,7 @@
             if (storeAdmin) {
                 let ordersQuery = client.from('orders').select('id,order_reference,order_status,total_kes,created_at').order('created_at', { ascending: false }).limit(5);
                 ordersQuery = constrainByDateRange(ordersQuery, range);
-                let transactionsQuery = client.from('payment_transactions').select('order_id,provider,status,amount_kes,created_at').order('created_at', { ascending: false }).limit(5);
+                let transactionsQuery = client.from('payment_transactions').select('order_id,provider,status,amount_kes,provider_reference,provider_transaction_id,mpesa_receipt,created_at').order('created_at', { ascending: false }).limit(5);
                 transactionsQuery = constrainByDateRange(transactionsQuery, range);
                 const results = await Promise.all([ordersQuery, transactionsQuery]);
                 if (results[0].error) throw results[0].error;

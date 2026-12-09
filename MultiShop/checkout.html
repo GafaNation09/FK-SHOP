@@ -11,7 +11,7 @@
     <meta name="robots" content="noindex,nofollow">
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <meta content="handmade crochet, gifts, bags, accessories, Knit&Crochet by Faith" name="keywords">
-    <meta content="Checkout setup is pending verified business, delivery and payment configuration." name="description">
+    <meta content="Review your cart and enter secure delivery and M-Pesa details for Knit&Crochet by Faith." name="description">
 
     <!-- Favicon -->
 <!-- Google Web Fonts -->
@@ -182,53 +182,57 @@
 
     <!-- Checkout Start -->
     <div class="container-fluid">
-        <div class="row px-xl-5">
+        <form class="row px-xl-5" data-checkout-form novalidate>
             <div class="col-lg-8">
-                <h5 class="section-title position-relative text-uppercase mb-3"><span class="bg-secondary pr-3">Billing Address</span></h5>
+                <h5 class="section-title position-relative text-uppercase mb-3"><span class="bg-secondary pr-3">Delivery Details</span></h5>
                 <div class="bg-light p-30 mb-5">
                     <div class="row">
                         <div class="col-md-6 form-group">
-                            <label>First Name</label>
-                            <input class="form-control" type="text" placeholder="Enter first name">
+                            <label for="checkout-first-name">First Name</label>
+                            <input class="form-control" id="checkout-first-name" data-checkout-field="first_name" type="text" maxlength="80" autocomplete="given-name" placeholder="Enter first name" required>
                         </div>
                         <div class="col-md-6 form-group">
-                            <label>Last Name</label>
-                            <input class="form-control" type="text" placeholder="Enter last name">
+                            <label for="checkout-last-name">Last Name</label>
+                            <input class="form-control" id="checkout-last-name" data-checkout-field="last_name" type="text" maxlength="80" autocomplete="family-name" placeholder="Enter last name" required>
                         </div>
                         <div class="col-md-6 form-group">
-                            <label>E-mail</label>
-                            <input class="form-control" type="email" placeholder="Enter email address">
+                            <label for="checkout-email">E-mail</label>
+                            <input class="form-control" id="checkout-email" data-checkout-field="email" type="email" maxlength="320" autocomplete="email" placeholder="Enter email address" required>
                         </div>
                         <div class="col-md-6 form-group">
-                            <label>Mobile No</label>
-                            <input class="form-control" type="tel" placeholder="Enter mobile number">
+                            <label for="checkout-phone">M-Pesa Mobile Number</label>
+                            <input class="form-control" id="checkout-phone" data-checkout-field="phone" type="tel" maxlength="24" inputmode="tel" autocomplete="tel" placeholder="07XXXXXXXX or 01XXXXXXXX" required>
                         </div>
                         <div class="col-md-6 form-group">
-                            <label>Address Line 1</label>
-                            <input class="form-control" type="text" placeholder="Enter street address">
+                            <label for="checkout-address">Address Line 1</label>
+                            <input class="form-control" id="checkout-address" data-checkout-field="address_line_1" type="text" maxlength="160" autocomplete="address-line1" placeholder="Enter street address" required>
                         </div>
                         <div class="col-md-6 form-group">
-                            <label>Address Line 2</label>
-                            <input class="form-control" type="text" placeholder="Enter street address">
+                            <label for="checkout-address2">Address Line 2</label>
+                            <input class="form-control" id="checkout-address2" data-checkout-field="address_line_2" type="text" maxlength="160" autocomplete="address-line2" placeholder="Apartment, floor or estate (optional)">
                         </div>
                         <div class="col-md-6 form-group">
                             <label>Country</label>
-                            <select class="custom-select">
+                            <select class="custom-select" id="checkout-country" data-checkout-field="country" required>
                                 <option value="KE" selected>Kenya</option>
                                 <option value="">Other destinations (shipping setup pending)</option>
                             </select>
                         </div>
                         <div class="col-md-6 form-group">
-                            <label>Town / City</label>
-                            <input class="form-control" type="text" placeholder="Enter town or city">
+                            <label for="checkout-city">Town / City</label>
+                            <input class="form-control" id="checkout-city" data-checkout-field="city" type="text" maxlength="160" autocomplete="address-level2" placeholder="Enter town or city" required>
                         </div>
                         <div class="col-md-6 form-group">
-                            <label>County / Region</label>
-                            <input class="form-control" type="text" placeholder="Enter county or region">
+                            <label for="checkout-county">County / Region</label>
+                            <input class="form-control" id="checkout-county" data-checkout-field="county" type="text" maxlength="160" autocomplete="address-level1" placeholder="Enter county or region" required>
                         </div>
                         <div class="col-md-6 form-group">
-                            <label>Postal code (if applicable)</label>
-                            <input class="form-control" type="text" placeholder="Enter postal code if applicable">
+                            <label for="checkout-postcode">Postal code (if applicable)</label>
+                            <input class="form-control" id="checkout-postcode" data-checkout-field="postal_code" type="text" maxlength="24" autocomplete="postal-code" placeholder="Enter postal code if applicable">
+                        </div>
+                        <div class="col-12 form-group">
+                            <label for="checkout-instructions">Delivery instructions (optional)</label>
+                            <textarea class="form-control" id="checkout-instructions" data-checkout-field="delivery_instructions" maxlength="500" rows="2" placeholder="Gate, building or delivery notes"></textarea>
                         </div>
                         <div class="col-md-12 form-group">
                             <div class="custom-control custom-checkbox">
@@ -250,11 +254,11 @@
                         <div class="row">
                             <div class="col-md-6 form-group">
                                 <label>First Name</label>
-                                <input class="form-control" type="text" placeholder="Enter first name">
+                                <input class="form-control" data-shipping-field="first_name" type="text" maxlength="80" placeholder="Enter first name">
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>Last Name</label>
-                                <input class="form-control" type="text" placeholder="Enter last name">
+                                <input class="form-control" data-shipping-field="last_name" type="text" maxlength="80" placeholder="Enter last name">
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>E-mail</label>
@@ -266,30 +270,30 @@
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>Address Line 1</label>
-                                <input class="form-control" type="text" placeholder="Enter street address">
+                                <input class="form-control" data-shipping-field="address_line_1" type="text" maxlength="160" placeholder="Enter street address">
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>Address Line 2</label>
-                                <input class="form-control" type="text" placeholder="Enter street address">
+                                <input class="form-control" data-shipping-field="address_line_2" type="text" maxlength="160" placeholder="Apartment, floor or estate (optional)">
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>Country</label>
-                                <select class="custom-select">
+                                <select class="custom-select" data-shipping-field="country">
                                     <option value="KE" selected>Kenya</option>
                                     <option value="">Other destinations (shipping setup pending)</option>
                                 </select>
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>Town / City</label>
-                                <input class="form-control" type="text" placeholder="Enter town or city">
+                                <input class="form-control" data-shipping-field="city" type="text" maxlength="160" placeholder="Enter town or city">
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>County / Region</label>
-                                <input class="form-control" type="text" placeholder="Enter county or region">
+                                <input class="form-control" data-shipping-field="county" type="text" maxlength="160" placeholder="Enter county or region">
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>Postal code (if applicable)</label>
-                                <input class="form-control" type="text" placeholder="Enter postal code if applicable">
+                                <input class="form-control" data-shipping-field="postal_code" type="text" maxlength="24" placeholder="Enter postal code if applicable">
                             </div>
                         </div>
                     </div>
@@ -300,7 +304,7 @@
                 <div class="bg-light p-30 mb-5">
                     <div class="border-bottom">
                         <h6 class="mb-3">Products</h6>
-                        <p class="mb-3">Order placement, delivery and payment are not configured yet. Review saved products in your browser cart before returning to shop.</p>
+                        <div data-checkout-items><p class="mb-3">Loading your saved cart…</p></div>
                         <a class="btn btn-sm btn-outline-primary mb-3" href="https://knitcrochetbyfaith.co.ke/multishop/cart.html">Review shopping cart</a>
                     </div>
                     <div class="border-bottom pt-3 pb-2">
@@ -316,18 +320,18 @@
                     <div class="pt-2">
                         <div class="d-flex justify-content-between mt-2">
                             <h5>Total</h5>
-                            <h5>—</h5>
+                            <h5 data-checkout-total>—</h5>
                         </div>
                     </div>
                 </div>
                 <div class="mb-5">
                     <h5 class="section-title position-relative text-uppercase mb-3"><span class="bg-secondary pr-3">Payment</span></h5>
                     <div class="bg-light p-30">
-                        <p class="mb-4">No payment methods are currently configured. No order or payment can be placed from this page.</p>
+                        <p class="mb-4" data-checkout-message role="status" aria-live="polite">Checking delivery and payment configuration…</p><div class="alert alert-danger" data-checkout-error role="alert" hidden></div>
                         <div class="form-group">
                             <div class="custom-control custom-radio">
-                                <input type="radio" class="custom-control-input" name="payment" id="mpesa" disabled>
-                                <label class="custom-control-label" for="mpesa">M-Pesa (merchant setup pending)</label>
+                                <input type="radio" class="custom-control-input" name="payment" id="mpesa" checked disabled>
+                                <label class="custom-control-label" for="mpesa">M-Pesa STK Push</label>
                             </div>
                         </div>
                         <div class="form-group">
@@ -336,11 +340,12 @@
                                 <label class="custom-control-label" for="card">Card payment (provider setup pending)</label>
                             </div>
                         </div>
-                        <button class="btn btn-block btn-primary font-weight-bold py-3" type="button" disabled>Place order (setup pending)</button>
+                        <button class="btn btn-block btn-primary font-weight-bold py-3" type="submit" data-checkout-submit disabled>Place order with M-Pesa</button>
+                        <button class="btn btn-block btn-outline-primary font-weight-bold py-2 mt-2" type="button" data-checkout-status-refresh>Check payment status</button>
                     </div>
                 </div>
             </div>
-        </div>
+        </form>
     </div>
     <!-- Checkout End -->
 
@@ -441,6 +446,7 @@
     <script src="js/pages/currency.js"></script>
     <script src="js/pages/site-settings.js"></script>
     <script src="js/pages/commerce.js"></script>
+    <script src="js/pages/checkout.js"></script>
 </body>
 
 </html>

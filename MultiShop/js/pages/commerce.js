@@ -674,6 +674,9 @@
 
     api.commerce = {
         readCart: currentCart,
+        getCheckoutItems: function () {
+            return currentCart().map(function (entry) { return { id: entry.id, quantity: entry.quantity, product: findProduct(appData || {}, entry.id) || null }; });
+        },
         readWishlist: currentWishlist,
         isWishlisted: function (id) { return currentWishlist().some(function (entry) { return entry.id === String(id); }); },
         canAddToCart: canAddToCart,
