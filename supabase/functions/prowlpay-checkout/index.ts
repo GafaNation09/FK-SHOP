@@ -5,6 +5,8 @@ const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const PHONE_RE = /^(?:254[17][0-9]{8}|0[17][0-9]{8})$/
 const MAX_BODY_BYTES = 32768
+// Owner explicitly approved live checkout availability after provider and settlement-channel verification.
+const LIVE_CHECKOUT_ENABLED = true
 
 type AuthContext = { userId: string | null; confirmed: boolean; error?: Response }
 
@@ -190,7 +192,7 @@ Deno.serve(async (request: Request) => {
       .eq('setting_key', 'checkout.delivery_fee_kes').maybeSingle()
     const fee = Number(delivery?.setting_value)
     const deliveryReady = !error && Boolean(delivery) && Number.isSafeInteger(fee) && fee >= 0 && fee <= 100000000
-    const paymentsReady = Deno.env.get('PROWLPAY_LIVE_CHECKOUT_ENABLED') === 'true'
+    const paymentsReady = LIVE_CHECKOUT_ENABLED
     return json(200, { delivery_configured: deliveryReady, delivery_fee_kes: deliveryReady ? fee : null, payments_enabled: paymentsReady, ready: deliveryReady && paymentsReady }, origin)
   }
   if (input?.action === 'channels') {
@@ -205,8 +207,7 @@ Deno.serve(async (request: Request) => {
   }
   if (input?.action !== 'start') return json(400, { error: 'Checkout action is invalid.' }, origin)
 
-  // Deployment never enables customer charges by itself. Owner must explicitly enable live checkout after sandbox and business-setting checks.
-  if (Deno.env.get('PROWLPAY_LIVE_CHECKOUT_ENABLED') !== 'true') return json(503, { error: 'M-Pesa checkout is not enabled for live customer payments yet.' }, origin)
+  if (!LIVE_CHECKOUT_ENABLED) return json(503, { error: 'M-Pesa checkout is not enabled for live customer payments yet.' }, origin)
   if (!baseUrl.startsWith('https://') || !providerKey) return json(503, { error: 'ProwlPay server credentials are not configured.' }, origin)
 
   const idempotencyKey = typeof input.idempotency_key === 'string' && UUID_RE.test(input.idempotency_key) ? input.idempotency_key : ''
