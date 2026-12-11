@@ -55,7 +55,7 @@ const relatedSection = new Element();
 const relatedGrid = new Element();
 const productCrumb = new Element();
 const categoryCrumb = new Element();
-const metadataSelectors = ['#product-meta-description', '#product-canonical', '#product-og-title', '#product-og-description', '#product-og-url', '#product-og-image', '#product-twitter-title', '#product-twitter-description', '#product-twitter-image'];
+const metadataSelectors = ['#product-meta-description', '#product-canonical', '#product-og-title', '#product-og-description', '#product-og-url', '#product-og-image', '#product-twitter-title', '#product-twitter-description', '#product-twitter-image', '#product-robots'];
 const metadata = new Map(metadataSelectors.map((selector) => [selector, new Element()]));
 let jsonLdNode = null;
 const document = {
@@ -144,6 +144,7 @@ assert.equal(fields.get('[data-detail-quantity]').attributes.max, undefined);
 assert.equal(fields.get('[data-detail-quote]').href, 'contact.html?product=woven-bag');
 assert.equal(document.title, 'Woven bag | Knit&Crochet by Faith');
 assert.equal(metadata.get('#product-og-url').attributes.content, 'https://store.example/multishop/product/woven-bag');
+assert.equal(metadata.get('#product-robots').attributes.content, 'index,follow', 'published products should remain indexable after JavaScript metadata rendering');
 assert.match(jsonLdNode.textContent, /"@type":"Product"/);
 
 gallery.listeners.click({ target: { closest(selector) {
