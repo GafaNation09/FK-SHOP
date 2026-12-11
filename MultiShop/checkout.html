@@ -223,7 +223,7 @@
                             <label>Country</label>
                             <select class="custom-select" id="checkout-country" data-checkout-field="country" required>
                                 <option value="KE" selected>Kenya</option>
-                                <option value="">Other destinations (shipping setup pending)</option>
+                                <option value="" disabled>Other destinations are not available yet</option>
                             </select>
                         </div>
                         <div class="col-md-6 form-group">
@@ -241,12 +241,6 @@
                         <div class="col-12 form-group">
                             <label for="checkout-instructions">Delivery instructions (optional)</label>
                             <textarea class="form-control" id="checkout-instructions" data-checkout-field="delivery_instructions" maxlength="500" rows="2" placeholder="Gate, building or delivery notes"></textarea>
-                        </div>
-                        <div class="col-md-12 form-group">
-                            <div class="custom-control custom-checkbox">
-                                <input type="checkbox" class="custom-control-input" id="newaccount" disabled aria-disabled="true">
-                                <label class="custom-control-label" for="newaccount">Create an account (not available yet)</label>
-                            </div>
                         </div>
                         <div class="col-md-12">
                             <div class="custom-control custom-checkbox">
@@ -292,7 +286,7 @@
                                 <label>Country</label>
                                 <select class="custom-select" data-shipping-field="country">
                                     <option value="KE" selected>Kenya</option>
-                                    <option value="">Other destinations (shipping setup pending)</option>
+                                    <option value="" disabled>Other destinations are not available yet</option>
                                 </select>
                             </div>
                             <div class="col-md-6 form-group">
@@ -327,7 +321,7 @@
                         </div>
                         <div class="d-flex justify-content-between">
                             <h6 class="font-weight-medium">Shipping</h6>
-                            <h6 class="font-weight-medium" data-checkout-delivery>To be configured</h6>
+                            <h6 class="font-weight-medium" data-checkout-delivery>Checking…</h6>
                         </div>
                     </div>
                     <div class="pt-2">
@@ -350,11 +344,22 @@
                         <div class="form-group">
                             <div class="custom-control custom-radio">
                                 <input type="radio" class="custom-control-input" name="payment" id="card" disabled>
-                                <label class="custom-control-label" for="card">Card payment (provider setup pending)</label>
+                                <label class="custom-control-label" for="card">Card payment (not available)</label>
                             </div>
                         </div>
                         <button class="btn btn-block btn-primary font-weight-bold py-3" type="submit" data-checkout-submit disabled>Place order with M-Pesa</button>
                         <button class="btn btn-block btn-outline-primary font-weight-bold py-2 mt-2" type="button" data-checkout-status-refresh>Check payment status</button>
+                        <section class="kcbf-order-confirmation mt-4" data-order-confirmation hidden aria-live="polite" aria-atomic="true">
+                            <h6 class="mb-2" data-order-heading>Order update</h6>
+                            <p class="mb-2">Order reference: <strong data-order-reference></strong></p>
+                            <div class="kcbf-order-status-grid">
+                                <p class="mb-1">Payment: <strong data-order-payment-status></strong></p>
+                                <p class="mb-1">Order progress: <strong data-order-fulfilment-status></strong></p>
+                            </div>
+                            <ul class="small pl-3 mt-2 mb-2" data-order-items></ul>
+                            <p class="mb-0">Total: <strong data-order-total></strong></p>
+                            <p class="small text-muted mt-2 mb-0" data-order-next-step></p>
+                        </section>
                     </div>
                 </div>
             </div>

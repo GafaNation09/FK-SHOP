@@ -1337,6 +1337,63 @@
     box-shadow: 0 0 0 0.18rem rgba(115, 20, 58, 0.18);
 }
 
+/* Customer account panels retain the shared storefront structure and brand colors. */
+.kcbf-auth-card {
+    overflow: hidden;
+    border-color: #e7ded7;
+    border-radius: 0.45rem;
+    box-shadow: 0 0.65rem 1.8rem rgba(73, 31, 48, 0.07);
+}
+
+.kcbf-auth-card .nav-tabs {
+    gap: 0.25rem;
+    border-bottom-color: #e7ded7;
+}
+
+.kcbf-auth-card .nav-link {
+    min-height: 44px;
+    padding: 0.65rem 0.85rem;
+    border-radius: 0.35rem 0.35rem 0 0;
+}
+
+.kcbf-auth-card .nav-link.active {
+    color: #73143a;
+    background: #fffdfb;
+    border-color: #e7ded7 #e7ded7 #fffdfb;
+}
+
+.kcbf-auth-card .form-control {
+    min-height: 44px;
+    border-color: #e7ded7;
+    border-radius: 0.25rem;
+}
+
+.kcbf-auth-card .btn {
+    min-height: 44px;
+    border-radius: 0.25rem;
+}
+
+@media (max-width: 575.98px) {
+    .kcbf-auth-card .card-body {
+        padding: 1.15rem !important;
+    }
+
+    .kcbf-auth-card .nav-tabs {
+        flex-wrap: wrap;
+    }
+
+    .kcbf-auth-card .nav-item {
+        flex: 1 1 auto;
+    }
+
+    .kcbf-auth-card .nav-link {
+        width: 100%;
+        padding-right: 0.45rem;
+        padding-left: 0.45rem;
+        font-size: 0.88rem;
+    }
+}
+
 .kcbf-admin-page .btn-primary {
     color: #fff;
     background: #73143a;

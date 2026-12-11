@@ -211,36 +211,28 @@
                 </div>
             </div>
             <div class="col-lg-4">
-                <form class="mb-30" action="#" data-not-connected-form="Coupon checking is not connected yet. No coupon was applied.">
-                    <div class="input-group">
-                        <input type="text" class="form-control border-0 p-4" placeholder="Coupon Code">
-                        <div class="input-group-append">
-                            <button class="btn btn-primary" type="submit">Apply Coupon</button>
-                        </div>
-                    </div>
-                    <p class="small mt-2 mb-0" data-form-status role="status" aria-live="polite" hidden></p>
-                </form>
                 <h5 class="section-title position-relative text-uppercase mb-3"><span class="bg-secondary pr-3">Cart Summary</span></h5>
-                <div class="bg-light p-30 mb-5">
+                <div class="bg-light p-30 mb-3 kcbf-cart-summary">
                     <div class="border-bottom pb-2">
                         <div class="d-flex justify-content-between mb-3">
                             <h6>Subtotal</h6>
                             <h6 data-cart-subtotal>—</h6>
                         </div>
                         <div class="d-flex justify-content-between">
-                            <h6 class="font-weight-medium">Shipping</h6>
-                            <h6 class="font-weight-medium">To be configured</h6>
+                            <h6 class="font-weight-medium">Delivery</h6>
+                            <h6 class="font-weight-medium" data-cart-delivery>Checking…</h6>
                         </div>
                     </div>
                     <div class="pt-2">
                         <div class="d-flex justify-content-between mt-2">
-                            <h5>Final total</h5>
-                            <h5 data-cart-total>To be calculated</h5>
+                            <h5>Total</h5>
+                            <h5 data-cart-total>—</h5>
                         </div>
-                        <button class="btn btn-block btn-primary font-weight-bold my-3 py-3" type="button" disabled data-cart-checkout title="Checkout is unavailable until verified delivery and payment providers are configured.">Proceed to Checkout (setup pending)</button>
-                        <p class="small mb-0" role="status" aria-live="polite" data-cart-notice></p>
+                        <button class="btn btn-block btn-primary font-weight-bold my-3 py-3" type="button" disabled data-cart-checkout>Continue to Checkout</button>
+                        <p class="small mb-0" role="status" aria-live="polite" data-cart-notice>Checking delivery and payment availability…</p>
                     </div>
                 </div>
+                <a class="btn btn-block btn-outline-primary mb-5" href="https://knitcrochetbyfaith.co.ke/multishop/shop.html">Continue shopping</a>
             </div>
         </div>
     </div>

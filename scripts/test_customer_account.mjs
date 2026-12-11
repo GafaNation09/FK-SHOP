@@ -107,8 +107,8 @@ assert.equal(nameInput.value, 'Customer One');
 assert.equal(telephoneInput.value, '0739107295');
 assert.equal(profileCard.scrolled, true, 'My profile anchor should scroll to the account details');
 let rendered = textTree(orderHistory);
-assert.match(rendered, /Ready For Dispatch/);
-assert.match(rendered, /Partially Refunded/);
+assert.match(rendered, /Ready for dispatch/);
+assert.match(rendered, /Partially refunded/);
 assert.match(rendered, /Crochet pouch/);
 assert.match(rendered, /Pending/);
 

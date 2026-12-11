@@ -12,6 +12,7 @@
     const savedContent = form.querySelector('[data-checkout-saved-content]');
     const savedStatus = form.querySelector('[data-checkout-saved-status]');
     const profileStatus = form.querySelector('[data-checkout-profile-status]');
+    const confirmation = form.querySelector('[data-order-confirmation]');
     const saveButton = form.querySelector('[data-checkout-save]');
     const editButton = form.querySelector('[data-checkout-edit]');
     const statusKey = 'kcbf.checkout.last-order.v1';
@@ -30,6 +31,52 @@
         return 'KES ' + new Intl.NumberFormat('en-KE', { maximumFractionDigits: 0 }).format(amount);
     }
     function setMessage(text) { if (messageBox) messageBox.textContent = text || ''; }
+    const knownStatuses = {
+        pending: 'Pending', confirmed: 'Confirmed', processing: 'Processing', in_production: 'In production',
+        ready_for_dispatch: 'Ready for dispatch', dispatched: 'Dispatched', delivered: 'Delivered',
+        cancelled: 'Cancelled', revoked: 'Revoked', requires_action: 'Awaiting M-Pesa confirmation',
+        paid: 'Paid', failed: 'Failed', refunded: 'Refunded', partially_refunded: 'Partially refunded'
+    };
+    function customerStatus(value) {
+        const key = String(value || '').trim().toLowerCase();
+        return knownStatuses[key] || 'Status being checked';
+    }
+    function showOrderConfirmation(order, paymentStatus, items) {
+        if (!confirmation || !order || (!order.order_id && !order.id)) return;
+        const reference = confirmation.querySelector('[data-order-reference]');
+        const payment = confirmation.querySelector('[data-order-payment-status]');
+        const fulfilment = confirmation.querySelector('[data-order-fulfilment-status]');
+        const total = confirmation.querySelector('[data-order-total]');
+        const itemList = confirmation.querySelector('[data-order-items]');
+        const heading = confirmation.querySelector('[data-order-heading]');
+        const nextStep = confirmation.querySelector('[data-order-next-step]');
+        const paymentValue = paymentStatus || order.payment_status;
+        const fulfillmentValue = order.order_status;
+        if (heading) heading.textContent = 'Order received';
+        if (reference) reference.textContent = String(order.order_reference || '');
+        if (payment) payment.textContent = customerStatus(paymentValue);
+        if (fulfilment) fulfilment.textContent = customerStatus(fulfillmentValue);
+        const amount = order.total_kes !== undefined ? order.total_kes : order.amount_kes;
+        if (total) total.textContent = Number.isSafeInteger(Number(amount)) && Number(amount) >= 0 ? money(Number(amount)) : 'Being confirmed';
+        if (itemList && Array.isArray(items)) {
+            itemList.replaceChildren();
+            items.forEach(function (item) {
+                if (!item || typeof item.name !== 'string' || !Number.isSafeInteger(Number(item.quantity)) || Number(item.quantity) < 1) return;
+                const row = document.createElement('li');
+                row.textContent = item.name + ' × ' + Number(item.quantity);
+                itemList.appendChild(row);
+            });
+        }
+        if (nextStep) {
+            nextStep.textContent = String(paymentValue || '').toLowerCase() === 'paid'
+                ? 'Payment is confirmed. Order progress will update here and in your account.'
+                : String(paymentValue || '').toLowerCase() === 'failed'
+                    ? 'Payment was not confirmed. If money was deducted, contact the store with your order reference before trying again.'
+                    : 'Your order has been received. Payment is not complete until confirmed by the provider. Check status for updates.';
+        }
+        confirmation.hidden = false;
+        confirmation.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
     function showError(text) {
         if (!errorBox) return;
         errorBox.textContent = text || '';
@@ -337,7 +384,14 @@
         if (result.error) {
             const context = result.error.context;
             if (context && typeof context.json === 'function') {
-                try { const payload = await context.json(); if (payload && payload.error) throw new Error(payload.error); } catch (error) { if (error instanceof Error && error.message) throw error; }
+                try {
+                    const payload = await context.json();
+                    if (payload && payload.error) {
+                        const failure = new Error(payload.error);
+                        failure.checkoutPayload = payload;
+                        throw failure;
+                    }
+                } catch (error) { if (error instanceof Error && error.message) throw error; }
             }
             throw new Error('Secure checkout is temporarily unavailable. No payment status was changed.');
         }
@@ -388,15 +442,27 @@
             if (order.guest_access_token) {
                 try { window.sessionStorage.setItem(guestKey, order.guest_access_token); } catch (_) {}
             }
+            const orderItems = items.map(function (entry) { return { name: String(entry.product.name || 'Product'), quantity: entry.quantity }; });
             if (order.order_id && order.transaction_id) {
-                lastOrder = { order_id: order.order_id, transaction_id: order.transaction_id, guest_access_token: order.guest_access_token || token };
+                lastOrder = { order_id: order.order_id, transaction_id: order.transaction_id, guest_access_token: order.guest_access_token || token, items: orderItems };
                 try { window.sessionStorage.setItem(statusKey, JSON.stringify(lastOrder)); } catch (_) {}
             }
+            if (order.order_id) showOrderConfirmation(order, null, orderItems);
+            if (order.order_id && api.commerce && typeof api.commerce.clearCart === 'function') api.commerce.clearCart();
             setMessage(result.message || 'Checkout request recorded. Payment is not complete until ProwlPay confirms it.');
             if (result.error) showError(result.error);
             else if (order.payment_status === 'requires_action') showError('An M-Pesa prompt was requested. Confirm on your phone. Your order will show paid only after verified provider confirmation.');
+            if (order.order_id) await refreshStatus();
         } catch (error) {
-            showError(error && error.message ? error.message : 'Checkout could not be completed. No payment was confirmed.');
+            const order = error && error.checkoutPayload && error.checkoutPayload.order;
+            if (order && order.order_id) {
+                const token = order.guest_access_token || '';
+                lastOrder = { order_id: order.order_id, transaction_id: order.transaction_id, guest_access_token: token, items: cartItems().map(function (entry) { return { name: String(entry.product.name || 'Product'), quantity: entry.quantity }; }) };
+                try { window.sessionStorage.setItem(statusKey, JSON.stringify(lastOrder)); } catch (_) {}
+                showOrderConfirmation(order, null, lastOrder.items);
+                showError('The order was created, but payment needs checking. No successful payment is confirmed.');
+                await refreshStatus();
+            } else showError(error && error.message ? error.message : 'Checkout could not be completed. No payment was confirmed.');
         } finally {
             busy = false; updateButton();
         }
@@ -412,8 +478,9 @@
             const result = await invoke({ action: 'status', order_id: lastOrder.order_id, transaction_id: lastOrder.transaction_id, guest_access_token: token });
             const order = result.order || {};
             const payment = (order.payment_transactions || []).find(function (item) { return item.id === lastOrder.transaction_id; }) || {};
-            setMessage('Order ' + String(order.order_reference || '') + ': payment ' + String(payment.status || order.payment_status || 'unknown') + '; fulfilment ' + String(order.order_status || 'pending') + '.');
-            if (payment.mpesa_receipt) setMessage('Order ' + String(order.order_reference || '') + ': payment ' + String(payment.status || '') + '; M-Pesa receipt ' + String(payment.mpesa_receipt) + '; fulfilment ' + String(order.order_status || 'pending') + '.');
+            showOrderConfirmation(order, payment.status || order.payment_status, lastOrder.items);
+            setMessage('Order ' + String(order.order_reference || '') + ': payment ' + customerStatus(payment.status || order.payment_status) + '; order progress ' + customerStatus(order.order_status) + '.');
+            if (payment.mpesa_receipt) setMessage('Order ' + String(order.order_reference || '') + ': payment ' + customerStatus(payment.status || order.payment_status) + '; M-Pesa receipt ' + String(payment.mpesa_receipt) + '; order progress ' + customerStatus(order.order_status) + '.');
             if (payment.status === 'failed') {
                 showError('The recorded payment status is failed. If money was deducted, contact the store with your order reference; do not repeat payment until checked.');
                 try { window.sessionStorage.removeItem('kcbf.checkout.idempotency.v1'); } catch (_) {}
@@ -454,7 +521,9 @@
                 }
             });
         }
-        return loadAvailability();
+        await loadAvailability();
+        try { lastOrder = JSON.parse(window.sessionStorage.getItem(statusKey) || 'null'); } catch (_) { lastOrder = null; }
+        if (lastOrder && UUID_RE.test(String(lastOrder.order_id || '')) && UUID_RE.test(String(lastOrder.transaction_id || ''))) await refreshStatus();
     }).catch(function () {
         availability = { ready: false, delivery_configured: false, payments_enabled: false };
         setProfileStatus('Account services are unavailable. You can still enter details for this checkout.', false);
