@@ -145,7 +145,9 @@ export default async function productPage(request, context) {
         if (!product) product = await lookup('attributes', 'cs.' + JSON.stringify({ previousSlugs: [slug] }));
         if (!product) return withHeaders(404, '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Product not found | Knit&amp;Crochet by Faith</title></head><body><h1>Product not found</h1><p>This product is not currently published.</p><a href="/multishop/shop.html">Browse the shop</a></body></html>');
 
-        const canonical = new URL('/multishop/product/' + encodeURIComponent(product.slug || slug), SITE_ORIGIN).toString();
+        const canonicalUrl = new URL('/multishop/detail.html', SITE_ORIGIN);
+        canonicalUrl.searchParams.set('product', product.slug || slug);
+        const canonical = canonicalUrl.toString();
         if (product.slug && product.slug !== slug) {
             return withHeaders(301, '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Product moved | Knit&amp;Crochet by Faith</title></head><body><a href="' + htmlEscape(canonical) + '">Continue to the current product page</a></body></html>', {
                 Location: canonical,
