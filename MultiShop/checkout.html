@@ -181,19 +181,23 @@
     <!-- Breadcrumb End -->
 
     <!-- Checkout Start -->
-    <div class="container-fluid">
+    <div class="container-fluid kcbf-checkout-page">
+        <div class="row px-xl-5"><div class="col-12">
+            <div class="kcbf-checkout-intro"><p class="text-primary text-uppercase font-weight-bold small mb-1">Almost yours</p><h2 class="h3">Checkout</h2><p>Your order total is calculated securely from the live cart and delivery settings.</p></div>
+            <ol class="kcbf-journey-steps" aria-label="Checkout steps"><li>1&nbsp; Cart</li><li aria-current="step">2&nbsp; Checkout</li><li>3&nbsp; Order status</li></ol>
+        </div></div>
         <form class="row px-xl-5" data-checkout-form novalidate>
-            <div class="col-lg-8">
+            <div class="col-lg-8 kcbf-checkout-details">
                 <h5 class="section-title position-relative text-uppercase mb-3"><span class="bg-secondary pr-3">Delivery Details</span></h5>
                 <p class="small text-muted mb-3">Save delivery details to your signed-in account. After saving, checkout shows a summary with an Edit option. Guest checkout details are not saved to an account.</p>
-                <div class="bg-light p-30 mb-3" data-checkout-saved-summary hidden>
+                <div class="bg-light p-30 mb-3 kcbf-checkout-card" data-checkout-saved-summary hidden>
                     <h6 class="mb-3">Saved delivery details</h6>
                     <div data-checkout-saved-content></div>
                     <p class="small text-success mb-0" data-checkout-saved-status role="status" aria-live="polite">Your details are saved to your account.</p>
                     <button class="btn btn-outline-primary mt-2" type="button" data-checkout-edit>Edit details</button>
                 </div>
                 <div data-checkout-fields>
-                <div class="bg-light p-30 mb-5">
+                <div class="bg-light p-30 mb-5 kcbf-checkout-card">
                     <div class="row">
                         <div class="col-md-6 form-group">
                             <label for="checkout-first-name">First Name</label>
@@ -306,9 +310,9 @@
                 </div>
                 </div>
             </div>
-            <div class="col-lg-4">
+            <div class="col-lg-4 kcbf-checkout-summary-column">
                 <h5 class="section-title position-relative text-uppercase mb-3"><span class="bg-secondary pr-3">Order Total</span></h5>
-                <div class="bg-light p-30 mb-5">
+                <div class="bg-light p-30 mb-5 kcbf-checkout-card">
                     <div class="border-bottom">
                         <h6 class="mb-3">Products</h6>
                         <div data-checkout-items><p class="mb-3">Loading your saved cart…</p></div>

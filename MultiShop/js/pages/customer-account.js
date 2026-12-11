@@ -84,7 +84,7 @@
         }
         const list = node('div');
         orders.forEach(function (order) {
-            const card = node('article', null, 'border rounded p-3 mb-3');
+            const card = node('article', null, 'kcbf-order-card');
             const heading = node('h4', order.order_reference ? 'Order ' + order.order_reference : 'Order ' + order.id, 'h6 mb-2');
             card.appendChild(heading);
             appendLabelValue(card, 'Order status', humanizeStatus(order.order_status));
@@ -95,7 +95,7 @@
             const items = Array.isArray(order.order_items) ? order.order_items : [];
             if (items.length) {
                 card.appendChild(node('h5', 'Items', 'small font-weight-bold mt-3 mb-1'));
-                const itemList = node('ul', null, 'small pl-3 mb-2');
+                const itemList = node('ul', null, 'kcbf-order-items small pl-3 mb-2');
                 items.forEach(function (item) {
                     const quantity = Number(item.quantity);
                     const prefix = Number.isFinite(quantity) ? quantity + ' × ' : '';
@@ -115,7 +115,7 @@
             const history = Array.isArray(order.order_status_history) ? order.order_status_history : [];
             if (history.length) {
                 card.appendChild(node('h5', 'Status history', 'small font-weight-bold mt-3 mb-1'));
-                const historyList = node('ul', null, 'small pl-3 mb-0');
+                const historyList = node('ol', null, 'kcbf-order-status-history small mb-0');
                 history.forEach(function (entry) {
                     historyList.appendChild(node('li', humanizeStatus(entry.previous_status || 'created') + ' → ' + humanizeStatus(entry.new_status) + ' — ' + dateText(entry.created_at)));
                 });
