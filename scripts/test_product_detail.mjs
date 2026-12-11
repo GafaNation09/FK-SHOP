@@ -143,7 +143,9 @@ assert.equal(fields.get('[data-detail-attributes-container]').hidden, false);
 assert.equal(fields.get('[data-detail-quantity]').attributes.max, undefined);
 assert.equal(fields.get('[data-detail-quote]').href, 'contact.html?product=woven-bag');
 assert.equal(document.title, 'Woven bag | Knit&Crochet by Faith');
-assert.equal(metadata.get('#product-og-url').attributes.content, 'https://store.example/multishop/product/woven-bag');
+assert.equal(metadata.get('#product-meta-description').attributes.content, 'Handmade crochet bag', 'description should reflect loaded product data');
+assert.equal(metadata.get('#product-canonical').href, 'https://knitcrochetbyfaith.co.ke/multishop/detail.html?product=woven-bag', 'canonical should identify the exact query-string product URL');
+assert.equal(metadata.get('#product-og-url').attributes.content, 'https://knitcrochetbyfaith.co.ke/multishop/detail.html?product=woven-bag');
 assert.equal(metadata.get('#product-robots').attributes.content, 'index,follow', 'published products should remain indexable after JavaScript metadata rendering');
 assert.match(jsonLdNode.textContent, /"@type":"Product"/);
 

@@ -75,9 +75,9 @@ try {
   assert.match(result.headers.get('Netlify-CDN-Cache-Control'), /s-maxage=300/);
   const html = await result.text();
   assert.match(html, /<title>Cute alert\(1\) crochet bag \| Knit&amp;Crochet by Faith<\/title>/);
-  assert.match(html, /property="og:url" content="https:\/\/knitcrochetbyfaith\.co\.ke\/multishop\/product\/cute-crochet-bag"/);
+  assert.match(html, /property="og:url" content="https:\/\/knitcrochetbyfaith\.co\.ke\/multishop\/detail\.html\?product=cute-crochet-bag"/);
   assert.match(html, /property="og:image" content="https:\/\/images\.example\/bag\.webp"/);
-  assert.match(html, /rel="canonical" href="https:\/\/knitcrochetbyfaith\.co\.ke\/multishop\/product\/cute-crochet-bag"/);
+  assert.match(html, /rel="canonical" href="https:\/\/knitcrochetbyfaith\.co\.ke\/multishop\/detail\.html\?product=cute-crochet-bag"/);
   assert.match(html, /name="robots" content="index,follow"/);
   assert.doesNotMatch(html, /(?:og:url|og:image)[^>]*content=""/, 'product response must not emit empty social metadata');
   assert.match(html, /"@type":"Product"/);
@@ -109,7 +109,7 @@ try {
   };
   const oldSlug = await productPage(request('old-crochet-bag'), { params: { slug: 'old-crochet-bag' } });
   assert.equal(oldSlug.status, 301, 'a prior published slug should permanently redirect to the current product URL');
-  assert.equal(oldSlug.headers.get('location'), 'https://knitcrochetbyfaith.co.ke/multishop/product/renamed-crochet-bag');
+  assert.equal(oldSlug.headers.get('location'), 'https://knitcrochetbyfaith.co.ke/multishop/detail.html?product=renamed-crochet-bag');
   assert.match(oldSlug.headers.get('cache-control'), /s-maxage=300/, 'old-slug redirects should use a bounded CDN cache lifetime');
   assert.match(oldSlug.headers.get('netlify-cdn-cache-control'), /s-maxage=300/);
 

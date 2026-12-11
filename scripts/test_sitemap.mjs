@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 
@@ -28,7 +29,7 @@ try {
   const xml = await response.text();
   assert.equal(calls[0].url.origin, 'https://knitcrochetbyfaith.co.ke', 'sitemap should fetch runtime config from the official origin');
   assert.match(xml, /https:\/\/knitcrochetbyfaith\.co\.ke\/multishop\//);
-  assert.match(xml, /https:\/\/knitcrochetbyfaith\.co\.ke\/multishop\/product\/published-crochet-bag/);
+  assert.match(xml, /https:\/\/knitcrochetbyfaith\.co\.ke\/multishop\/detail\.html\?product=published-crochet-bag/);
   assert.doesNotMatch(xml, /account\.html|cart\.html|checkout\.html|wishlist\.html|admin/);
   assert.equal(calls.filter((call) => call.url.pathname === '/rest/v1/products').length, 1);
 
@@ -37,11 +38,14 @@ try {
   const empty = await sitemapModule.default(new Request('https://knitcrochetbyfaith.co.ke/sitemap.xml'));
   const emptyXml = await empty.text();
   assert.equal(empty.status, 200);
-  assert.doesNotMatch(emptyXml, /\/product\//, 'empty live catalog must not fabricate product URLs');
+  assert.doesNotMatch(emptyXml, /detail\.html\?product=/, 'empty live catalog must not fabricate product URLs');
 
   const denied = await sitemapModule.default(new Request('https://knitcrochetbyfaith.co.ke/sitemap.xml', { method: 'POST' }));
   assert.equal(denied.status, 405);
 } finally {
   globalThis.fetch = originalFetch;
 }
-console.log('PASS: sitemap publishes only verified public routes and live published-product slugs');
+const staticSitemap = await readFile(resolve(root, 'sitemap.xml'), 'utf8');
+assert.match(staticSitemap, /detail\.html\?product=handmade-crochet-hat/, 'static sitemap must include the active product in canonical query form');
+assert.doesNotMatch(staticSitemap, /\/multishop\/product\//, 'static sitemap must not retain clean product-route canonicals');
+console.log('PASS: sitemap publishes only verified public routes and live published-product query URLs');

@@ -22,8 +22,9 @@
     function updateProductMetadata(product) {
         setRobots('index,follow');
         const slug = String(product.slug || product.id || '');
-        const route = typeof api.productUrl === 'function' ? api.productUrl(slug) : 'detail.html?product=' + encodeURIComponent(slug);
-        const canonical = new URL(route, window.location.origin).toString();
+        const canonicalUrl = new URL('/multishop/detail.html', 'https://knitcrochetbyfaith.co.ke');
+        canonicalUrl.searchParams.set('product', slug);
+        const canonical = canonicalUrl.toString();
         const title = (product.name || 'Product') + ' | Knit&Crochet by Faith';
         const description = String(product.shortDescription || product.short_description || product.description ||
             'View this handmade product from Knit&Crochet by Faith.').replace(/\s+/g, ' ').trim().slice(0, 300);

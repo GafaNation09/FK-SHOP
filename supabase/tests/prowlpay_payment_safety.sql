@@ -16,6 +16,7 @@ declare
   v_stock integer;
   v_reserved boolean;
   v_reconcile boolean;
+  v_retry timestamptz;
   i integer;
 begin
   insert into public.product_categories(name, slug)
@@ -70,10 +71,16 @@ begin
   select stock_quantity into v_stock from public.products where id = v_product limit 1;
   if v_stock <> 98 then raise exception 'failed event restored stock more than once: %', v_stock; end if;
   v_result := public.record_prowlpay_event('test-late-success-' || v_suffix, 'payment.success',
-    'KF' || substr(v_suffix, 1, 10), 'fixture-provider-failed', 150, 'KES', null, false);
+    'KF' || substr(v_suffix, 1, 10), 'fixture-provider-late-success', 150, 'KES', 'TESTLATE123', false);
   if v_result <> 'ignored' then raise exception 'late non-authoritative success must be ignored: %', v_result; end if;
   select status, reconciliation_required into v_status, v_reconcile from public.payment_transactions where id = v_tx limit 1;
   if v_status <> 'failed' or not v_reconcile then raise exception 'failed-to-paid protection did not flag reconciliation'; end if;
+  if (select provider_transaction_id from public.payment_transactions where id = v_tx limit 1) <> 'fixture-provider-late-success'
+     or (select mpesa_receipt from public.payment_transactions where id = v_tx limit 1) <> 'TESTLATE123' then
+    raise exception 'late success provider identifiers were not retained for status reconciliation';
+  end if;
+  select reconciliation_next_attempt_at into v_retry from public.orders where id = v_order limit 1;
+  if v_retry is null then raise exception 'late success was not scheduled for a provider-status recheck'; end if;
   v_result := public.record_prowlpay_event('test-reconciled-success-' || v_suffix, 'payment.success',
     'KF' || substr(v_suffix, 1, 10), 'fixture-provider-failed', 150, 'KES', null, true);
   select payment_status, inventory_reconciliation_required into v_status, v_reconcile from public.orders where id = v_order limit 1;
