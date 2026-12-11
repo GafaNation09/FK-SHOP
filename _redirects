@@ -12,6 +12,10 @@ https://www.knitcrochetbyfaith.co.ke/* https://knitcrochetbyfaith.co.ke/:splat 3
 /MultiShop/ / 301!
 /MultiShop/index.html / 301!
 
+# Redirect legacy FAQ paths to the public canonical FAQ page.
+/multishop/faq /multishop/faq.html 301!
+/multishop/faq/ /multishop/faq.html 301!
+
 # Resolve the existing clean product URL format to the dynamic product page.
 /multishop/product/:slug /multishop/detail.html?product=:slug 200
 /MultiShop/product/:slug /MultiShop/detail.html?product=:slug 200

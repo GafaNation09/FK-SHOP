@@ -14,7 +14,13 @@
         if (element) element.setAttribute('content', value || '');
     }
 
+    function setRobots(value) {
+        const element = document.querySelector('#product-robots');
+        if (element) element.setAttribute('content', value);
+    }
+
     function updateProductMetadata(product) {
+        setRobots('index,follow');
         const slug = String(product.slug || product.id || '');
         const route = typeof api.productUrl === 'function' ? api.productUrl(slug) : 'detail.html?product=' + encodeURIComponent(slug);
         const canonical = new URL(route, window.location.origin).toString();
@@ -232,6 +238,7 @@
         const empty = document.querySelector('[data-detail-empty]');
         const panel = document.querySelector('[data-detail-content]');
         if (!product || !panel) {
+            setRobots('noindex,nofollow');
             if (empty) empty.hidden = false;
             return;
         }

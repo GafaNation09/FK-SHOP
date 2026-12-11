@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 const root = resolve(new URL('..', import.meta.url).pathname);
 const publicPages = ['index.html', 'shop.html', 'contact.html', 'faq.html', 'help.html'];
@@ -20,10 +20,15 @@ for (const name of publicPages) {
   assert.equal((html.match(/<h1\b/gi) || []).length, 1, `${name} should have one H1`);
   assert.ok(html.includes(expected.get(name)), `${name} canonical should use the intended route`);
 }
-for (const name of ['account.html', 'cart.html', 'checkout.html', 'wishlist.html', 'detail.html', 'admin/index.html']) {
+for (const name of ['account.html', 'cart.html', 'checkout.html', 'wishlist.html', 'admin/index.html']) {
   const html = await readFile(resolve(root, 'MultiShop', name), 'utf8');
   assert.match(html, /<meta[^>]+name="robots"[^>]+content="noindex,nofollow"/i, `${name} should be noindex`);
 }
+const detail = await readFile(resolve(root, 'MultiShop/detail.html'), 'utf8');
+assert.match(detail, /<meta id="product-robots" name="robots" content="index,follow">/i, 'public product details should be indexable by default');
+const detailJs = await readFile(resolve(root, 'MultiShop/js/pages/detail.js'), 'utf8');
+assert.match(detailJs, /setRobots\('index,follow'\)/, 'published product details stay indexable after metadata rendering');
+assert.match(detailJs, /setRobots\('noindex,nofollow'\)/, 'missing product details are excluded from indexing');
 const home = await readFile(resolve(root, 'MultiShop/index.html'), 'utf8');
 assert.doesNotMatch(home, /vendor-carousel|vendor-[1-8]\.jpg/,'unrelated template logos must not imply partnerships');
 assert.doesNotMatch(home, /offer-[12]\.jpg/,'campaign panels must use the verified crochet imagery rather than fashion photos');
@@ -33,8 +38,31 @@ assert.equal(schemas.length, 1);
 const graph = JSON.parse(schemas[0][1]);
 assert.deepEqual(graph['@graph'].map((item) => item['@type']), ['Organization', 'WebSite']);
 const redirects = await readFile(resolve(root, '_redirects'), 'utf8');
-assert.match(redirects, /^\/ \/multishop\/index\.html 301!$/m);
+assert.match(redirects, /^\/multishop\/index\.html \/ 301!$/m);
+assert.match(redirects, /^\/multishop\/faq \/multishop\/faq\.html 301!$/m);
+assert.match(redirects, /^\/multishop\/faq\/ \/multishop\/faq\.html 301!$/m);
 assert.doesNotMatch(redirects, /^\/multishop \/multishop\//m, 'a slash-normalized destination must not redirect to itself');
+for (const name of publicPages) {
+  const html = await readFile(resolve(root, 'MultiShop', name), 'utf8');
+  for (const [, href] of html.matchAll(/href="([^"]*faq[^"]*)"/gi)) {
+    assert.ok(href.endsWith('/multishop/faq.html') || href === '#faq', `${name} has a broken FAQ link: ${href}`);
+  }
+}
+async function storefrontHtmlFiles(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const found = await Promise.all(entries.map(async (entry) => {
+    const path = resolve(directory, entry.name);
+    return entry.isDirectory() ? storefrontHtmlFiles(path) : entry.name.endsWith('.html') ? [path] : [];
+  }));
+  return found.flat();
+}
+const allHtml = [resolve(root, 'index.html'), ...(await storefrontHtmlFiles(resolve(root, 'MultiShop')))];
+for (const file of allHtml) {
+  const html = await readFile(file, 'utf8');
+  for (const [, href] of html.matchAll(/href="([^"]*faq[^"]*)"/gi)) {
+    assert.ok(href.endsWith('/multishop/faq.html') || href === '#faq', `${file} has a broken FAQ link: ${href}`);
+  }
+}
 const robots = await readFile(resolve(root, 'robots.txt'), 'utf8');
 assert.match(robots, /Sitemap: https:\/\/knitcrochetbyfaith\.co\.ke\/sitemap\.xml/);
 console.log('PASS: unique public SEO metadata, single H1, private noindex, basic identity schema and sitemap discovery');
