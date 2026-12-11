@@ -5,10 +5,12 @@ import vm from 'node:vm';
 
 const root = resolve(new URL('..', import.meta.url).pathname);
 const source = await readFile(resolve(root, 'MultiShop/js/pages/commerce.js'), 'utf8');
+const cartHtml = await readFile(resolve(root, 'MultiShop/cart.html'), 'utf8');
 const storage = new Map();
 const cartBody = { innerHTML: '' };
 const wishlistGrid = { innerHTML: '' };
 const subtotal = { textContent: '', setAttribute() {}, removeAttribute() {} };
+const delivery = { textContent: '', setAttribute() {}, removeAttribute() {} };
 const total = { textContent: '', setAttribute() {}, removeAttribute() {} };
 const notice = { hidden: true, textContent: '' };
 const checkout = { disabled: false, title: '' };
@@ -28,6 +30,7 @@ const document = {
       '[data-cart-items]': cartBody,
       '[data-wishlist-grid]': wishlistGrid,
       '[data-cart-subtotal]': subtotal,
+      '[data-cart-delivery]': delivery,
       '[data-cart-total]': total,
       '[data-cart-notice]': notice,
       '[data-cart-checkout]': checkout,
@@ -39,6 +42,7 @@ const document = {
     if (selector === '[data-cart-count]') return [cartBadge];
     if (selector === '[data-wishlist-count]') return [wishlistBadge];
     if (selector === '[data-cart-subtotal]') return [subtotal];
+    if (selector === '[data-cart-delivery]') return [delivery];
     if (selector === '[data-cart-total]') return [total];
     return [];
   },
@@ -55,6 +59,7 @@ await new Promise((resolveTick) => setImmediate(resolveTick));
 const commerce = window.KCBF.commerce;
 assert.ok(commerce, 'shared commerce module should initialize');
 assert.equal(commerce.canAddToCart(products[0]), true);
+assert.equal(commerce.canAddToCart({ id: 'prod-free', status: 'published', priceKes: 0, stockQuantity: 1, availability: 'available' }), false, 'zero-priced items must not pass cart eligibility when the backend requires a positive price');
 assert.equal(commerce.canAddToCart(products[1]), false, 'quote-only products must not enter a priced cart');
 assert.match(cartBody.innerHTML, /Your cart is empty/);
 
@@ -67,8 +72,12 @@ assert.equal(subtotal.textContent, 'KES 1,250');
 assert.match(cartBody.innerHTML, /View product/, 'cart products must have a direct view-product action');
 assert.match(cartBody.innerHTML, /data-cart-quantity-adjust="-1"/, 'cart rows must provide an accessible decrement control');
 assert.match(cartBody.innerHTML, /data-cart-quantity-adjust="1"/, 'cart rows must provide an accessible increment control');
-assert.equal(total.textContent, 'To be calculated', 'the product subtotal must not be represented as a final payable total');
+assert.equal(total.textContent, '—', 'the product subtotal must not be represented as a final payable total');
+assert.equal(delivery.textContent, 'Unavailable', 'an unconfigured delivery fee must not be shown as zero');
 assert.equal(checkout.disabled, true, 'checkout remains disabled until verified providers are configured');
+assert.match(cartHtml, /data-cart-checkout[^>]*>Continue to Checkout/, 'cart must expose the primary checkout action');
+assert.match(source, /new URL\('checkout\.html', window\.location\.href\)/, 'cart checkout action must navigate directly to the existing checkout page');
+assert.match(source, /value\.delivery_configured === true/, 'cart totals must rely on the backend availability response');
 products[0].availability = 'contact_for_availability';
 windowListeners.storage({ key: 'kcbf.cart.guest.v2' });
 assert.match(cartBody.innerHTML, /Contact to confirm availability/);
@@ -86,7 +95,7 @@ const quantityInput = { value: '5', getAttribute() { return 'prod-1'; }, closest
 listeners.change({ target: quantityInput });
 assert.equal(commerce.readCart()[0].quantity, 2, 'cart quantity must not exceed verified stock');
 assert.equal(subtotal.textContent, 'KES 2,500');
-assert.equal(total.textContent, 'To be calculated');
+assert.equal(total.textContent, '—');
 
 const decreaseButton = { getAttribute(name) { return name === 'data-product-id' ? 'prod-1' : '-1'; } };
 listeners.click({ target: { closest(selector) { return selector === '[data-cart-quantity-adjust]' ? decreaseButton : null; } } });
@@ -111,6 +120,7 @@ windowListeners.storage({ key: 'kcbf.cart.guest.v2' });
 assert.match(cartBody.innerHTML, /0 available/, 'zero-stock products remain visible with a non-purchasable state');
 assert.match(cartBody.innerHTML, /Out of stock/);
 assert.equal(subtotal.textContent, 'KES 0', 'zero-stock items are excluded from the product subtotal');
-assert.match(notice.textContent, /retained in your cart but excluded from the subtotal/);
+assert.match(notice.textContent, /Delivery pricing is not available yet/);
+assert.equal(checkout.disabled, true, 'checkout remains disabled when delivery pricing is unavailable');
 
 console.log('PASS: cart persistence, stock caps, stale/zero-stock normalization, subtotal consistency, pending final total and checkout guard');

@@ -1087,6 +1087,67 @@ a:focus-visible {
     }
 }
 
+/* Account, cart, checkout and order feedback share one restrained brand treatment. */
+.kcbf-cart-summary,
+.kcbf-checkout-panel {
+    border: 1px solid var(--kcbf-border);
+    border-radius: 0.45rem;
+}
+
+.kcbf-cart-summary [data-cart-total],
+.kcbf-checkout-panel [data-checkout-total] {
+    color: var(--kcbf-plum);
+    font-variant-numeric: tabular-nums;
+}
+
+.kcbf-order-confirmation {
+    padding: 1rem;
+    color: var(--kcbf-ink);
+    background: var(--kcbf-cream);
+    border: 1px solid var(--kcbf-border);
+    border-left: 4px solid var(--kcbf-plum);
+    border-radius: 0.35rem;
+    overflow-wrap: anywhere;
+}
+
+.kcbf-order-confirmation[hidden] {
+    display: none !important;
+}
+
+.kcbf-order-confirmation h6 {
+    color: var(--kcbf-plum);
+}
+
+.kcbf-order-status-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem 1rem;
+}
+
+.kcbf-account-shopping-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+}
+
+.kcbf-account-shopping-links .btn {
+    min-height: 44px;
+}
+
+@media (max-width: 575.98px) {
+    .kcbf-order-status-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .kcbf-account-shopping-links .btn {
+        flex: 1 1 100%;
+    }
+
+    [data-checkout-form] .bg-light.p-30 {
+        padding: 1rem !important;
+    }
+}
+
 
 /* Floating WhatsApp contact action for the Shop and Cart pages only. */
 .kcbf-floating-whatsapp {

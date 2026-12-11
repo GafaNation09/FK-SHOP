@@ -337,7 +337,7 @@ def main() -> None:
               "Cart table must remain in a semantic responsive wrapper")
     assert_ok(bool(cart_doc.xpath("//*[@data-cart-subtotal]")),
               "Cart summary must expose its product subtotal")
-    assert_ok(bool(cart_doc.xpath("//*[@data-cart-total and normalize-space(.)='To be calculated']")),
+    assert_ok(bool(cart_doc.xpath("//*[@data-cart-total and normalize-space(.)='—']")),
               "Cart must not present a final amount until delivery and payment are configured")
     assert_ok(bool(cart_doc.xpath("//button[@data-cart-checkout and @disabled]")),
               "Cart checkout must stay unavailable until live payment and delivery are configured")

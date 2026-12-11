@@ -58,8 +58,13 @@
     }
 
     function humanizeStatus(value) {
-        const words = String(value || 'unknown').replace(/[_-]+/g, ' ').trim();
-        return words.replace(/\b[a-z]/g, function (letter) { return letter.toUpperCase(); });
+        const labels = {
+            pending: 'Pending', confirmed: 'Confirmed', processing: 'Processing', in_production: 'In production',
+            ready_for_dispatch: 'Ready for dispatch', dispatched: 'Dispatched', delivered: 'Delivered',
+            cancelled: 'Cancelled', revoked: 'Revoked', requires_action: 'Awaiting M-Pesa confirmation',
+            paid: 'Paid', failed: 'Failed', refunded: 'Refunded', partially_refunded: 'Partially refunded'
+        };
+        return labels[String(value || '').trim().toLowerCase()] || 'Status being checked';
     }
 
     function appendLabelValue(parent, label, value) {

@@ -12,6 +12,7 @@
     let activeUserId = null;
     let client = null;
     let appData = null;
+    let checkoutAvailability = null;
     let activationVersion = 0;
     const remoteQueues = new Map();
 
@@ -119,7 +120,8 @@
         if (availability === 'out_of_stock') return false;
         const stock = product.stockQuantity !== undefined ? product.stockQuantity : product.stock_quantity;
         if (stock !== null && stock !== undefined && Number(stock) < 1) return false;
-        return productPrice(product) !== null;
+        const price = productPrice(product);
+        return price !== null && price >= 1;
     }
 
     function cartLimit(product) {
@@ -323,11 +325,51 @@
         });
     }
 
-    function setPendingTotal() {
-        document.querySelectorAll('[data-cart-total]').forEach(function (node) {
+    function setUnavailableAmount(selector, text) {
+        document.querySelectorAll(selector).forEach(function (node) {
             node.removeAttribute('data-price-kes');
-            node.textContent = 'To be calculated';
+            node.textContent = text;
         });
+    }
+
+    function cartCanCheckout(records) {
+        if (!records.length || records.some(function (record) {
+            const product = record.product;
+            const modes = product && (product.ordering_modes || product.orderingModes);
+            const availability = product && (product.availability_status || product.availability);
+            return !UUID_PATTERN.test(String(record.entry.id)) || !canAddToCart(product) ||
+                !Array.isArray(modes) || !modes.includes('ready_made') ||
+                !['available', 'limited_stock'].includes(availability) || record.effectiveQuantity < 1;
+        })) return false;
+        return Boolean(checkoutAvailability && checkoutAvailability.ready);
+    }
+
+    function renderCartSummary(subtotal, hasItems, canCheckout) {
+        const delivery = checkoutAvailability && checkoutAvailability.delivery_configured
+            ? Number(checkoutAvailability.delivery_fee_kes) : null;
+        if (hasItems) setAmount('[data-cart-subtotal]', subtotal);
+        else setUnavailableAmount('[data-cart-subtotal]', '—');
+        if (delivery !== null && Number.isSafeInteger(delivery) && delivery >= 0 && hasItems) {
+            setAmount('[data-cart-delivery]', delivery);
+            setAmount('[data-cart-total]', subtotal + delivery);
+        } else {
+            setUnavailableAmount('[data-cart-delivery]', checkoutAvailability ? 'Unavailable' : 'Checking…');
+            setUnavailableAmount('[data-cart-total]', '—');
+        }
+        const checkout = document.querySelector('[data-cart-checkout]');
+        if (checkout) {
+            checkout.disabled = !canCheckout;
+            if (typeof checkout.setAttribute === 'function') checkout.setAttribute('aria-disabled', String(!canCheckout));
+            checkout.title = canCheckout ? 'Continue to secure checkout' : 'Checkout is not available for this cart right now.';
+        }
+        const notice = document.querySelector('[data-cart-notice]');
+        if (!notice) return;
+        if (!hasItems) setMessage(notice, 'Your cart is empty. Browse the shop to add a product.');
+        else if (!checkoutAvailability) setMessage(notice, 'Checking delivery and payment availability…');
+        else if (!checkoutAvailability.delivery_configured) setMessage(notice, 'Delivery pricing is not available yet. Please contact the store before ordering.');
+        else if (!checkoutAvailability.payments_enabled) setMessage(notice, 'Online payment is temporarily unavailable. Your cart is saved; please try again later.');
+        else if (!canCheckout) setMessage(notice, 'Review your cart: each item must be available for purchase in its current quantity.');
+        else setMessage(notice, 'Delivery and total use the store’s current checkout settings. The final amount is confirmed securely at checkout.');
     }
 
     function customerAvailabilityLabel(product) {
@@ -391,9 +433,7 @@
         originalItems.filter(function (entry) { return !retainedIds.has(entry.id); }).forEach(function (entry) { removeCartItem(entry.id); });
         if (!available.length) {
             body.innerHTML = '<tr class="kcbf-cart-empty"><td class="align-middle py-5" colspan="5"><h5>Your cart is empty</h5><p class="mb-3">Add a priced published product to keep it here while you browse.</p><a class="btn btn-primary" href="shop.html">Browse the shop</a></td></tr>';
-            setMessage(document.querySelector('[data-cart-notice]'), 'Adding a product to the cart does not create an order. Checkout is unavailable until verified live payment and delivery providers are configured.');
-            setAmount('[data-cart-subtotal]', 0);
-            setPendingTotal();
+            renderCartSummary(0, false, false);
             updateBadges();
             return;
         }
@@ -410,16 +450,32 @@
         if (quantityNormalized) persistList('cart', originalItems);
         body.innerHTML = available.map(function (record) { return cartRow(record.product, record.entry, record.effectiveQuantity); }).join('');
         const subtotal = available.reduce(function (total, record) { return total + productPrice(record.product) * record.effectiveQuantity; }, 0);
-        setAmount('[data-cart-subtotal]', subtotal);
-        setPendingTotal();
-        const hasUnavailable = available.some(function (record) { return cartLimit(record.product) < 1; });
-        setMessage(document.querySelector('[data-cart-notice]'), 'Product subtotal only. Delivery charges and live payment are not configured, and no order or payment has been placed.' + (hasUnavailable ? ' Out-of-stock items are retained in your cart but excluded from the subtotal; remove one or check back later.' : ''));
-        const checkout = document.querySelector('[data-cart-checkout]');
-        if (checkout) {
-            checkout.disabled = true;
-            checkout.title = 'Checkout is unavailable until verified delivery and payment providers are configured.';
-        }
+        renderCartSummary(subtotal, true, cartCanCheckout(available));
         updateBadges();
+    }
+
+    async function loadCheckoutAvailability() {
+        if (!client || !client.functions) {
+            checkoutAvailability = { ready: false, delivery_configured: false, payments_enabled: false };
+            renderCurrentViews();
+            return;
+        }
+        try {
+            const response = await client.functions.invoke('prowlpay-checkout', { body: { action: 'availability' } });
+            if (response.error) throw response.error;
+            const value = response.data || {};
+            const fee = Number(value.delivery_fee_kes);
+            const feeValid = value.delivery_configured === true && Number.isSafeInteger(fee) && fee >= 0;
+            checkoutAvailability = {
+                delivery_configured: feeValid,
+                delivery_fee_kes: feeValid ? fee : null,
+                payments_enabled: value.payments_enabled === true,
+                ready: value.ready === true && feeValid && value.payments_enabled === true
+            };
+        } catch (_) {
+            checkoutAvailability = { ready: false, delivery_configured: false, payments_enabled: false };
+        }
+        renderCurrentViews();
     }
 
     function renderWishlist(data) {
@@ -585,6 +641,7 @@
         migrateLegacyGuestState();
         const initializedClient = api.backendReady && typeof api.backendReady.then === 'function' ? await api.backendReady : null;
         client = initializedClient;
+        if (document.querySelector('[data-cart-checkout]')) loadCheckoutAvailability();
         if (client && client.auth && typeof client.auth.getSession === 'function') {
             try {
                 const { data: sessionData } = await client.auth.getSession();
@@ -607,6 +664,12 @@
         setPersistenceMessage();
 
         document.addEventListener('click', function (event) {
+            const checkoutButton = event.target.closest('[data-cart-checkout]');
+            if (checkoutButton) {
+                if (checkoutButton.disabled) return;
+                window.location.assign(new URL('checkout.html', window.location.href).toString());
+                return;
+            }
             const quantityStep = event.target.closest('[data-cart-quantity-adjust]');
             if (quantityStep) {
                 const id = quantityStep.getAttribute('data-product-id');
@@ -676,6 +739,10 @@
         readCart: currentCart,
         getCheckoutItems: function () {
             return currentCart().map(function (entry) { return { id: entry.id, quantity: entry.quantity, product: findProduct(appData || {}, entry.id) || null }; });
+        },
+        clearCart: function () {
+            currentCart().forEach(function (entry) { removeCartItem(entry.id); });
+            renderCurrentViews();
         },
         readWishlist: currentWishlist,
         isWishlisted: function (id) { return currentWishlist().some(function (entry) { return entry.id === String(id); }); },
