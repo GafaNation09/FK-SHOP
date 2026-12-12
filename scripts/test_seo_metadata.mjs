@@ -59,6 +59,14 @@ async function storefrontHtmlFiles(directory) {
 const allHtml = [resolve(root, 'index.html'), ...(await storefrontHtmlFiles(resolve(root, 'MultiShop')))];
 for (const file of allHtml) {
   const html = await readFile(file, 'utf8');
+  const footer = html.match(/<footer\b[\s\S]*?<\/footer>/i);
+  assert.ok(footer, `${file} should retain its existing footer`);
+  assert.match(footer[0], /https:\/\/knitcrochetbyfaith\.co\.ke\/#about/, `${file} footer should link to the real About section`);
+  assert.doesNotMatch(footer[0], /href=["']\s*(?:#|javascript:)/i, `${file} footer must not contain inert placeholder links`);
+  assert.doesNotMatch(footer[0], /data-unconfigured-social|knit&crotchetbyfaith\.co\.ke/i, `${file} footer must not contain dead social/credit links`);
+  const footerLinks = [...footer[0].matchAll(/<a\b[^>]*href="([^"]*)"/gi)];
+  assert.ok(footerLinks.length > 0, `${file} footer should contain navigation links`);
+  for (const [, href] of footerLinks) assert.doesNotThrow(() => new URL(href, 'https://knitcrochetbyfaith.co.ke/'), `${file} has an invalid footer URL: ${href}`);
   for (const [, href] of html.matchAll(/href="([^"]*faq[^"]*)"/gi)) {
     assert.ok(href.endsWith('/multishop/faq.html') || href === '#faq', `${file} has a broken FAQ link: ${href}`);
   }

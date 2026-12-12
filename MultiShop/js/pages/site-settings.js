@@ -50,7 +50,7 @@
         });
     });
 
-    document.querySelectorAll('[data-unconfigured-social], [data-disabled-feature]').forEach(function (link) {
+    document.querySelectorAll('[data-disabled-feature]').forEach(function (link) {
         link.addEventListener('click', function (event) {
             event.preventDefault();
         });
