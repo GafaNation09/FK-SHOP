@@ -10,6 +10,7 @@
     const modeTabs = document.querySelector('[data-auth-tabs]');
     const guestCard = document.querySelector('[data-auth-guest]');
     const sessionCard = document.querySelector('[data-auth-session]');
+    const accountNavigation = document.querySelector('[data-account-navigation]');
     const guestCopy = document.querySelector('[data-auth-guest-copy]');
     const sessionCopy = document.querySelector('[data-auth-session-copy]');
     const statusBox = document.querySelector('[data-auth-status]');
@@ -69,10 +70,12 @@
         const showSession = Boolean(signedIn && !inRecoveryFlow);
         if (guestCard) guestCard.hidden = showSession;
         if (sessionCard) sessionCard.hidden = !showSession;
+        if (accountNavigation) accountNavigation.hidden = !showSession;
+        if (document.body && document.body.classList) document.body.classList.toggle('kcbf-account--signed-in', showSession);
         if (guestCopy) guestCopy.hidden = Boolean(signedIn);
         if (sessionCopy) sessionCopy.hidden = !showSession;
         if (modeTabs) modeTabs.hidden = Boolean(inRecoveryFlow);
-        if (signoutButton) signoutButton.hidden = !signedIn;
+        if (signoutButton) signoutButton.hidden = !showSession;
     }
 
     function accountUrl(query) {
@@ -227,7 +230,13 @@
         const query = new URLSearchParams(window.location.search);
         if (query.get('mode') === 'signup' || query.get('mode') === 'recovery') setMode(query.get('mode'));
         if (query.get('signedOut') === '1') {
-            await supabase.auth.signOut();
+            const signoutResult = await supabase.auth.signOut();
+            if (signoutResult && signoutResult.error) {
+                const currentSession = await supabase.auth.getSession();
+                setSignedIn(Boolean(currentSession && currentSession.data && currentSession.data.session), false);
+                showStatus('Sign out could not be completed. Your current account session remains active.', 'error');
+                return;
+            }
             setSignedIn(false, false);
             setMode('signin');
             showStatus('You are signed out.', 'success');

@@ -117,15 +117,21 @@
     function canAddToCart(product) {
         if (!product || product.status !== 'published' || product.requiresQuote || product.requires_quote) return false;
         const availability = product.availability || product.availability_status || '';
-        if (availability === 'out_of_stock') return false;
+        const modes = product.ordering_modes || product.orderingModes || [];
+        const isMadeToOrder = Array.isArray(modes) && modes.includes('made_to_order') && availability === 'made_to_order';
+        if (availability === 'out_of_stock' && !isMadeToOrder) return false;
         const stock = product.stockQuantity !== undefined ? product.stockQuantity : product.stock_quantity;
-        if (stock !== null && stock !== undefined && Number(stock) < 1) return false;
+        if (!isMadeToOrder && stock !== null && stock !== undefined && Number(stock) < 1) return false;
         const price = productPrice(product);
         return price !== null && price >= 1;
     }
 
     function cartLimit(product) {
-        if (!product || product.availability === 'out_of_stock' || product.availability_status === 'out_of_stock' || product.requiresQuote || product.requires_quote) return 0;
+        if (!product || product.requiresQuote || product.requires_quote) return 0;
+        const availability = product.availability || product.availability_status || '';
+        const modes = product.ordering_modes || product.orderingModes || [];
+        if (Array.isArray(modes) && modes.includes('made_to_order') && availability === 'made_to_order') return MAX_QUANTITY;
+        if (availability === 'out_of_stock') return 0;
         const stock = product && (product.stockQuantity !== undefined ? product.stockQuantity : product.stock_quantity);
         return stock !== null && stock !== undefined && Number.isFinite(Number(stock))
             ? Math.max(0, Math.min(MAX_QUANTITY, Math.floor(Number(stock))))
@@ -337,9 +343,13 @@
             const product = record.product;
             const modes = product && (product.ordering_modes || product.orderingModes);
             const availability = product && (product.availability_status || product.availability);
+            const madeToOrder = Array.isArray(modes) && modes.includes('made_to_order') && availability === 'made_to_order';
+            const readyMade = Array.isArray(modes) && modes.includes('ready_made') &&
+                ['available', 'limited_stock'].includes(availability) &&
+                (product.stock_quantity == null && product.stockQuantity == null ||
+                    Number(product.stock_quantity !== undefined ? product.stock_quantity : product.stockQuantity) >= record.effectiveQuantity);
             return !UUID_PATTERN.test(String(record.entry.id)) || !canAddToCart(product) ||
-                !Array.isArray(modes) || !modes.includes('ready_made') ||
-                !['available', 'limited_stock'].includes(availability) || record.effectiveQuantity < 1;
+                (!madeToOrder && !readyMade) || record.effectiveQuantity < 1;
         })) return false;
         return Boolean(checkoutAvailability && checkoutAvailability.ready);
     }
@@ -379,6 +389,7 @@
             available: 'Available',
             in_stock: 'In stock',
             limited_stock: 'Limited stock',
+            made_to_order: 'Made to order',
             contact_for_availability: 'Contact to confirm availability',
             out_of_stock: 'Out of stock',
             to_be_confirmed: 'Availability to be confirmed'

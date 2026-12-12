@@ -1555,3 +1555,143 @@ a:focus-visible {
     outline: 3px solid #c45116;
     outline-offset: 3px;
 }
+
+
+/* Signed-in customer account: keep the reference sidebar within the existing brand/template. */
+.kcbf-account-nav[hidden],
+.kcbf-order-detail[hidden],
+[data-account-panel][hidden] {
+    display: none !important;
+}
+
+body.kcbf-account--signed-in .kcbf-account-layout {
+    grid-template-columns: minmax(0, 0.76fr) minmax(185px, 0.5fr) minmax(0, 1.3fr);
+}
+
+.kcbf-account-nav {
+    min-width: 0;
+    padding: 1.25rem 0.85rem;
+    background: #fbf8f5;
+    border-right: 1px solid var(--kcbf-border);
+}
+
+.kcbf-account-nav-title {
+    margin: 0 0 1rem;
+    padding: 0 0.55rem;
+    color: var(--kcbf-plum);
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.kcbf-account-nav nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.kcbf-account-nav-link {
+    display: flex;
+    min-width: 0;
+    min-height: 44px;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.65rem 0.7rem;
+    color: var(--kcbf-ink) !important;
+    background: transparent;
+    border: 0;
+    border-radius: 0.4rem;
+    font: inherit;
+    text-align: left;
+    text-decoration: none !important;
+    cursor: pointer;
+}
+
+.kcbf-account-nav-link i {
+    flex: 0 0 1.1rem;
+    color: var(--kcbf-plum);
+    text-align: center;
+}
+
+.kcbf-account-nav-link:hover,
+.kcbf-account-nav-link.active[aria-selected="true"] {
+    color: var(--kcbf-plum) !important;
+    background: #f0e5e8;
+}
+
+.kcbf-account-nav-link.active[aria-selected="true"] { font-weight: 700; }
+.kcbf-account-nav-link.kcbf-account-logout { margin-top: 0.65rem; color: #8b243c !important; }
+.kcbf-account-nav-link.kcbf-account-logout i { color: #8b243c; }
+
+.kcbf-order-card {
+    padding: 1rem !important;
+}
+
+.kcbf-order-open {
+    display: flex;
+    width: 100%;
+    min-height: 44px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin: 0 0 0.8rem;
+    padding: 0 0 0.75rem;
+    color: var(--kcbf-plum);
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--kcbf-border);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.kcbf-order-reference { font-weight: 700; overflow-wrap: anywhere; }
+.kcbf-order-summary-status { color: var(--kcbf-muted); font-size: 0.88rem; text-align: right; }
+.kcbf-order-track-button { min-height: 44px; white-space: normal; }
+.kcbf-order-detail { overflow-wrap: anywhere; }
+.kcbf-order-detail-section { margin: 1.15rem 0; padding: 1rem 0 0; border-top: 1px solid var(--kcbf-border); }
+.kcbf-order-detail-section h4 { color: var(--kcbf-plum); }
+.kcbf-order-timeline { margin: 0.5rem 0 0; padding: 0 0 0 1.45rem; border-left: 2px solid #e9dce1; list-style: none; }
+.kcbf-order-timeline-event { position: relative; display: grid; gap: 0.15rem; margin: 0 0 1rem; color: var(--kcbf-ink); }
+.kcbf-order-timeline-event::before { position: absolute; top: 0.32rem; left: -1.81rem; width: 0.62rem; height: 0.62rem; content: ""; background: var(--kcbf-plum); border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px var(--kcbf-plum); }
+.kcbf-tracking-product { display: flex; align-items: flex-start; gap: 0.9rem; margin: 0.75rem 0; padding: 0.85rem; background: #fbf8f5; border: 1px solid #eee8e3; border-radius: 0.55rem; }
+.kcbf-tracking-product > img,
+.kcbf-tracking-product-placeholder { display: flex; width: 78px; height: 78px; flex: 0 0 78px; align-items: center; justify-content: center; object-fit: cover; color: var(--kcbf-muted); background: #f0e8e2; border-radius: 0.35rem; }
+.kcbf-tracking-product-copy { min-width: 0; }
+.kcbf-tracking-product-copy p { overflow-wrap: anywhere; }
+.kcbf-address-preview { padding: 1rem; background: #fbf8f5; border: 1px solid var(--kcbf-border); border-radius: 0.55rem; overflow-wrap: anywhere; }
+.kcbf-payment-event { margin: 0.75rem 0; padding: 0.85rem; background: #fbf8f5; border: 1px solid #eee8e3; border-radius: 0.55rem; }
+
+@media (max-width: 991.98px) {
+    body.kcbf-account--signed-in .kcbf-account-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    body.kcbf-account--signed-in .kcbf-account-layout > .kcbf-account-feature { grid-column: 1 / -1; min-height: 280px; }
+    body.kcbf-account--signed-in .kcbf-account-layout > .kcbf-account-nav { grid-column: 1 / -1; }
+    body.kcbf-account--signed-in .kcbf-account-layout > .kcbf-account-content { grid-column: 1 / -1; }
+}
+
+@media (max-width: 767.98px) {
+    .kcbf-account-nav { padding: 0.9rem; border-right: 0; border-bottom: 1px solid var(--kcbf-border); }
+    .kcbf-account-nav nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kcbf-account-nav-link { align-items: flex-start; gap: 0.45rem; padding: 0.65rem 0.45rem; font-size: 0.88rem; }
+    .kcbf-account-nav-link i { margin-top: 0.15rem; }
+    .kcbf-account-nav-link.kcbf-account-logout { margin-top: 0; }
+}
+
+@media (max-width: 380px) {
+    .kcbf-account-nav nav { grid-template-columns: minmax(0, 1fr); }
+    .kcbf-order-open { align-items: flex-start; flex-direction: column; }
+    .kcbf-order-summary-status { text-align: left; }
+    .kcbf-tracking-product { align-items: flex-start; flex-direction: column; }
+}
+
+
+/* Contact-page directions map: campus reference only, not a claimed business location. */
+.kcbf-contact-map {
+    display: block;
+    width: 100%;
+    min-height: 240px;
+    height: clamp(240px, 32vw, 360px);
+    border: 0;
+    border-radius: 0.45rem;
+}

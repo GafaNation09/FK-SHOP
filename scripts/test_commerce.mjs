@@ -21,7 +21,8 @@ const windowListeners = {};
 const products = [
   { id: 'prod-1', slug: 'woven-bag', name: 'Woven bag', status: 'published', priceKes: 1250, stockQuantity: 2, availability: 'available', images: [{ url: 'https://images.example/bag.webp', isMain: true, altText: 'Woven bag' }] },
   { id: 'prod-quote', slug: 'custom-wrap', name: 'Custom wrap', status: 'published', priceKes: null, requiresQuote: true, availability: 'made_to_order', images: [] },
-  { id: 'prod-zero', slug: 'out-of-stock-wrap', name: 'Out of stock wrap', status: 'published', priceKes: 50, stockQuantity: 0, availability: 'out_of_stock', images: [] }
+  { id: 'prod-zero', slug: 'out-of-stock-wrap', name: 'Out of stock wrap', status: 'published', priceKes: 50, stockQuantity: 0, availability: 'out_of_stock', orderingModes: ['ready_made'], images: [] },
+  { id: '33333333-3333-4333-8333-333333333333', slug: 'made-to-order-wrap', name: 'Made-to-order wrap', status: 'published', priceKes: 450, stockQuantity: 0, availability: 'made_to_order', orderingModes: ['made_to_order'], images: [] }
 ];
 const data = { products };
 const document = {
@@ -123,4 +124,14 @@ assert.equal(subtotal.textContent, 'KES 0', 'zero-stock items are excluded from 
 assert.match(notice.textContent, /Delivery pricing is not available yet/);
 assert.equal(checkout.disabled, true, 'checkout remains disabled when delivery pricing is unavailable');
 
-console.log('PASS: cart persistence, stock caps, stale/zero-stock normalization, subtotal consistency, pending final total and checkout guard');
+assert.equal(commerce.canAddToCart(products[3]), true, 'made-to-order products must not require ready-made stock');
+const madeToOrderButton = { getAttribute(name) { return name === 'data-commerce-action' ? 'cart' : products[3].id; }, setAttribute() {}, removeAttribute() {}, closest() { return null; }, textContent: 'Add to cart', isConnected: true };
+await listeners.click({ target: { closest(selector) { return selector === '[data-commerce-action]' ? madeToOrderButton : null; } } });
+assert.ok(commerce.readCart().some((item) => item.id === products[3].id));
+assert.match(cartBody.innerHTML, /Made-to-order wrap/);
+assert.match(cartBody.innerHTML, /Made to order/);
+assert.match(cartBody.innerHTML, /max="99" value="1"/, 'made-to-order quantity must not be capped by ready-made stock');
+assert.equal(checkout.disabled, true, 'made-to-order checkout still requires configured delivery and payment');
+assert.equal(commerce.canAddToCart(products[2]), false, 'out-of-stock ready-made item remains blocked');
+
+console.log('PASS: cart persistence, ready-made stock protection, made-to-order cart eligibility, subtotal consistency, pending final total and checkout guard');

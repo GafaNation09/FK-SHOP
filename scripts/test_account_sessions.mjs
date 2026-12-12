@@ -132,7 +132,7 @@ async function loadAccount({ session = null, membership = null, membershipError 
     return { forms, panels, passwordFields, passwordToggles, guestCard, sessionCard, guestCopy, sessionCopy, modeTabs, status, signout, googleAuth, googleButton, redirects, oauthCalls, signUpCalls, recoveryCalls, authCallbacks, location };
 }
 
-assert.equal((accountHtml.match(/type="password"/g) || []).length, 5, 'all five password entry fields remain covered');
+assert.equal((accountHtml.match(/type="password"/g) || []).length, 7, 'auth forms and signed-in password management retain password inputs');
 assert.equal((accountHtml.match(/data-password-toggle/g) || []).length, 5, 'every password field has a visibility button');
 assert.equal((accountHtml.match(/<button[^>]*type="button"[^>]*data-password-toggle/g) || []).length, 5, 'visibility controls are non-submit buttons');
 assert.equal((accountHtml.match(/class="btn btn-outline-secondary kcbf-password-toggle"[^>]*type="button"[^>]*data-password-toggle/g) || []).length, 5, 'all toggles use the compact styled native button control');
