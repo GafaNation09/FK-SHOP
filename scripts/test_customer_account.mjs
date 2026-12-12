@@ -6,6 +6,11 @@ import vm from 'node:vm';
 const root = resolve(new URL('..', import.meta.url).pathname);
 const source = await readFile(resolve(root, 'MultiShop/js/pages/customer-account.js'), 'utf8');
 const accountHtml = await readFile(resolve(root, 'MultiShop/account.html'), 'utf8');
+assert.match(accountHtml, /data-account-notification-count/, 'customer inbox must show an unread count');
+assert.match(accountHtml, /data-account-notifications-delete-all/, 'customer inbox must expose bulk deletion');
+assert.match(source, /\.eq\('recipient_user_id', userId\)[\s\S]*?\.is\('deleted_at', null\)/, 'notification reads must be filtered to the signed-in recipient');
+assert.match(source, /soft_delete_user_notifications', \{ p_notification_id: id \}/, 'single notification delete must use the owner-checked RPC');
+assert.match(source, /soft_delete_user_notifications', \{ p_notification_id: null \}/, 'bulk notification delete must use the owner-checked RPC');
 const userId = '11111111-2222-4333-8444-555555555555';
 const foreignUserId = '99999999-8888-4777-8666-555555555555';
 const ownedOrderId = '22222222-3333-4444-8555-666666666666';
@@ -23,6 +28,7 @@ function element(tag = 'div') {
     appendChild(child) { this.children.push(child); return child; },
     append(...children) { this.children.push(...children); },
     replaceChildren(...children) { this.children = children; },
+    closest(selector) { return selector === '.kcbf-account-feature' ? this.featureParent || null : null; },
     addEventListener(name, callback) { this.listeners[name] = callback; },
     querySelectorAll() { return this.submitButtons || []; },
     querySelector(selector) { return (this.queryMap || {})[selector] || null; },
@@ -72,6 +78,10 @@ passwordForm.resetFields = [newPassword, confirmPassword];
 const sectionButtons = ['personal', 'orders', 'address', 'payment', 'password'].map((name) => {
   const button = element('button'); button.attributes['data-account-section'] = name; return button;
 });
+const accountNavigation = element('aside');
+const accountMenuToggle = element('button');
+accountMenuToggle.attributes['aria-expanded'] = 'false';
+const accountFeatureImage = element('img');
 const sectionPanels = ['personal', 'orders', 'address', 'payment', 'password'].map((name) => {
   const panel = element('section'); panel.attributes['data-account-panel'] = name; return panel;
 });
@@ -83,16 +93,19 @@ const elements = new Map([
   ['[data-email-status]', emailStatus], ['[data-address-status]', addressStatus],
   ['[data-password-status]', passwordStatus], ['[data-address-preview]', addressPreview],
   ['#customer-full-name', nameInput], ['#customer-telephone', telephoneInput],
-  ['#customer-current-email', currentEmail]
+  ['#customer-current-email', currentEmail], ['[data-account-navigation]', accountNavigation],
+  ['[data-account-menu-toggle]', accountMenuToggle], ['[data-account-feature-image]', accountFeatureImage]
 ]);
 const document = {
   title: 'My Account | Knit&Crochet by Faith',
   querySelector(selector) { return elements.get(selector) || null; },
   querySelectorAll(selector) {
-    if (selector === '[data-account-section]') return sectionButtons;
+    if (selector === '[data-account-section]' || selector === '[data-account-navigation] [data-account-section]') return sectionButtons;
     if (selector === '[data-account-panel]') return sectionPanels;
     return [];
   },
+  listeners: {},
+  addEventListener(name, callback) { this.listeners[name] = callback; },
   createElement(tag) { return element(tag); },
   createTextNode(text) { const textNode = element('#text'); textNode.textContent = String(text); return textNode; }
 };
@@ -173,11 +186,15 @@ const window = {
   KCBF: { backendReady: Promise.resolve(client) },
   location: { origin: 'https://knitcrochetbyfaith.co.ke', href: 'https://knitcrochetbyfaith.co.ke/multishop/account.html', search: '' },
   history: { replaceState(_state, _title, url) { const parsed = new URL(url); window.location.href = parsed.href; window.location.search = parsed.search; } },
-  setTimeout(callback) { callback(); return 1; }
+  setTimeout(callback) { callback(); return 1; },
+  setInterval(callback) { this.pollCallback = callback; return 1; },
+  listeners: {},
+  addEventListener(name, callback) { this.listeners[name] = callback; },
+  matchMedia() { return { matches: false }; }
 };
-const context = vm.createContext({ window, document, FormData: FormDataMock, Intl, Date, Number, String, Promise, URL, URLSearchParams, Array, Set, Object, Boolean, Math, RegExp });
+const context = vm.createContext({ window, document, FormData: FormDataMock, Intl, Date, Number, String, Promise, URL, URLSearchParams, Array, Set, Object, Boolean, Math, RegExp, console });
 vm.runInContext(source, context, { filename: 'customer-account.js' });
-await new Promise((resolveTick) => setImmediate(resolveTick));
+for (let tick = 0; tick < 6; tick += 1) await new Promise((resolveTick) => setImmediate(resolveTick));
 
 function textTree(n) { return String(n.textContent || '') + (n.children || []).map(textTree).join(''); }
 function allDescendants(n) { return [n, ...(n.children || []).flatMap(allDescendants)]; }
@@ -189,6 +206,16 @@ assert.equal(telephoneInput.value, '0186030515');
 assert.equal(addressInputs.address_line_1.value, '1 Market Road');
 assert.equal(sectionPanels.find((panel) => panel.attributes['data-account-panel'] === 'personal').hidden, false);
 assert.equal(sectionPanels.find((panel) => panel.attributes['data-account-panel'] === 'orders').hidden, true);
+accountMenuToggle.listeners.click();
+assert.equal(accountNavigation.classList.contains('is-open'), true, 'the account menu should open on activation');
+assert.equal(accountMenuToggle.getAttribute('aria-expanded'), 'true');
+sectionButtons.find((button) => button.attributes['data-account-section'] === 'orders').listeners.click();
+assert.equal(accountNavigation.classList.contains('is-open'), false, 'selecting an account section should close the mobile menu');
+assert.equal(accountMenuToggle.getAttribute('aria-expanded'), 'false');
+accountMenuToggle.listeners.click();
+document.listeners.keydown({ key: 'Escape' });
+assert.equal(accountNavigation.classList.contains('is-open'), false, 'Escape should close the menu');
+assert.equal(accountMenuToggle.focused, true, 'Escape should return focus to the menu button');
 assert.equal(orderHistory.children.length, 25, 'the first page should show 25 of the customer’s orders');
 assert.equal(orderMore.hidden, false, 'older orders should be retrievable with pagination');
 assert.ok(queries.filter((query) => query.table === 'orders').every((query) => query.filters.some(([column, value]) => column === 'user_id' && value === userId)), 'every order query must explicitly scope to the signed-in user');

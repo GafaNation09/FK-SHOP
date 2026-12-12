@@ -49,7 +49,7 @@
     <main class="container-fluid kcbf-account-main py-5">
         <div class="kcbf-account-layout">
             <aside class="kcbf-account-feature" aria-label="Knit and crochet by hand">
-                <img class="kcbf-account-feature-image" src="img/carousel-2.jpg" alt="Hand-crocheted hat and yarn with crochet tools" loading="lazy">
+                <img class="kcbf-account-feature-image" data-account-feature-image src="img/carousel-2.jpg" alt="Hand-crocheted hat and yarn with crochet tools" loading="lazy" decoding="async">
                 <div class="kcbf-account-feature-copy">
                     <span class="kcbf-account-eyebrow">Made by hand, chosen by you</span>
                     <h2>Keep your favourite handmade pieces close.</h2>
@@ -58,13 +58,20 @@
                 </div>
             </aside>
             <aside class="kcbf-account-nav" data-account-navigation hidden aria-label="Customer account sections">
-                <p class="kcbf-account-nav-title">Manage your account</p>
-                <nav role="tablist" aria-orientation="vertical" aria-label="My account">
+                <div class="kcbf-account-nav-heading">
+                    <p class="kcbf-account-nav-title">Manage your account</p>
+                    <button class="kcbf-account-menu-toggle" type="button" data-account-menu-toggle aria-controls="account-section-menu" aria-expanded="false" aria-label="Open account sections">
+                        <span class="kcbf-account-menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+                        <span>Account sections</span>
+                    </button>
+                </div>
+                <nav id="account-section-menu" class="kcbf-account-nav-list" data-account-menu role="tablist" aria-orientation="vertical" aria-label="My account">
                     <button class="kcbf-account-nav-link active" type="button" role="tab" data-account-section="personal" aria-controls="account-panel-personal" aria-selected="true"><i class="far fa-user" aria-hidden="true"></i><span>Personal Information</span></button>
                     <button class="kcbf-account-nav-link" type="button" role="tab" data-account-section="orders" aria-controls="account-panel-orders" aria-selected="false"><i class="fas fa-box-open" aria-hidden="true"></i><span>My Orders</span></button>
                     <button class="kcbf-account-nav-link" type="button" role="tab" data-account-section="address" aria-controls="account-panel-address" aria-selected="false"><i class="fas fa-map-marker-alt" aria-hidden="true"></i><span>Manage Address</span></button>
                     <button class="kcbf-account-nav-link" type="button" role="tab" data-account-section="payment" aria-controls="account-panel-payment" aria-selected="false"><i class="far fa-credit-card" aria-hidden="true"></i><span>Payment Information</span></button>
                     <button class="kcbf-account-nav-link" type="button" role="tab" data-account-section="password" aria-controls="account-panel-password" aria-selected="false"><i class="fas fa-lock" aria-hidden="true"></i><span>Password Management</span></button>
+                    <button class="kcbf-account-nav-link" type="button" role="tab" data-account-section="notifications" aria-controls="account-panel-notifications" aria-selected="false"><i class="far fa-bell" aria-hidden="true"></i><span>Notifications</span><span class="badge badge-primary ml-auto" data-account-notification-count hidden aria-label="Unread notifications">0</span></button>
                     <button class="kcbf-account-nav-link kcbf-account-logout" type="button" data-auth-signout><i class="fas fa-sign-out-alt" aria-hidden="true"></i><span>Log out</span></button>
                 </nav>
             </aside>
@@ -130,8 +137,6 @@
                 </div>
                 <section class="card kcbf-auth-card shadow-sm" id="profile" data-auth-session hidden>
                     <div class="card-body p-4 p-md-5">
-                        <h2 class="h4 mb-2">Your account</h2>
-                        <p class="text-muted mb-4">Your profile, saved delivery details and order updates are private to your account.</p>
                         <section data-account-panel="personal" id="account-panel-personal" role="tabpanel" aria-labelledby="customer-profile-heading">
                             <h3 class="h5" id="customer-profile-heading">Personal Information</h3>
                             <form data-customer-profile-form novalidate>
@@ -193,6 +198,14 @@
                                 <button class="btn btn-primary" type="submit">Update password</button>
                                 <p class="small mt-2 mb-0" data-password-status role="status" aria-live="polite"></p>
                             </form>
+                        </section>
+                        <section data-account-panel="notifications" id="account-panel-notifications" role="tabpanel" aria-labelledby="customer-notifications-heading" hidden>
+                            <div class="d-flex align-items-center justify-content-between flex-wrap mb-3">
+                                <div><h3 class="h5 mb-1" id="customer-notifications-heading">Notifications</h3><p class="small text-muted mb-0">Order, payment and store updates for your account.</p></div>
+                                <div class="mt-2"><button class="btn btn-sm btn-outline-secondary mr-2" type="button" data-account-notifications-refresh>Refresh</button><button class="btn btn-sm btn-outline-danger" type="button" data-account-notifications-delete-all disabled>Delete all</button></div>
+                            </div>
+                            <p class="small text-muted" data-account-notifications-status role="status" aria-live="polite">Loading your notifications…</p>
+                            <div class="kcbf-notification-list" data-account-notification-list aria-live="polite"></div>
                         </section>
                         <nav class="kcbf-account-shopping-links mt-4" aria-label="Your shopping links">
                             <a class="btn btn-primary" href="https://knitcrochetbyfaith.co.ke/multishop/shop.html">Continue shopping</a>

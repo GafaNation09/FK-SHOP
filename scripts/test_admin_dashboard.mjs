@@ -9,6 +9,13 @@ const js = await readFile(resolve(root, 'MultiShop/js/pages/admin.js'), 'utf8');
 const css = await readFile(resolve(root, 'MultiShop/css/auth-admin.css'), 'utf8');
 const edge = await readFile(resolve(root, 'supabase/functions/admin-management/index.ts'), 'utf8');
 const deleteMigration = await readFile(resolve(root, 'supabase/migrations/20261119185826_product_permanent_delete.sql'), 'utf8');
+assert.match(html, /data-admin-notification-list/, 'admin workspace must contain its notification centre');
+assert.match(html, /data-notification-send-panel[^>]*data-requires-permission="admins:manage"/, 'notification sending must preserve its permission gate');
+assert.match(js, /\.eq\('recipient_user_id', userId\)[\s\S]*?\.is\('deleted_at', null\)/, 'admin inbox reads must be scoped to the signed-in administrator');
+assert.match(js, /soft_delete_user_notifications', \{ p_notification_id: id \}/, 'admin notification deletion must use the owner-checked RPC');
+assert.match(js, /if \(!notificationRequestId\) notificationRequestId = window\.crypto\.randomUUID\(\)/, 'failed sends must retain a stable request ID for safe retries');
+assert.match(js, /if \(!isAllowed\('admins:manage'\)\) throw/, 'notification send action must verify admins:manage before invoking the trusted function');
+assert.match(js, /async function saveOrderStatus[\s\S]*?update\(\{ order_status: select\.value \}\)[\s\S]*?await refreshOrderDetails\(id\)[\s\S]*?Payment status was not changed/, 'fulfilment save must reload actual history/details without changing payment status');
 
 const metrics = [
   'products', 'out-of-stock', 'limited-stock', 'categories', 'customers',
@@ -341,10 +348,12 @@ const unknownIssue = productErrorFns.productErrorDetails({ code: 'PGRST205', mes
 assert.doesNotMatch(unknownIssue.message, /PGRST205|private raw details/, 'unknown database errors must fall back to safe plain-language guidance');
 
 function createNode(tagName) {
-  const node = { tagName, children: [], dataset: {} };
+  const node = { tagName, children: [], dataset: {}, attributes: {} };
   node.appendChild = function (child) { this.children.push(child); return child; };
   node.append = function (...children) { children.forEach(this.appendChild.bind(this)); };
   node.replaceChildren = function (...children) { this.children = []; this.append(...children); };
+  node.setAttribute = function (name, value) { this.attributes[name] = String(value); };
+  node.getAttribute = function (name) { return this.attributes[name] || null; };
   Object.defineProperty(node, 'textContent', {
     get() { return (this._textContent || '') + this.children.map(child => child.textContent || '').join(''); },
     set(value) { this._textContent = String(value); this.children = []; }
@@ -508,5 +517,34 @@ const adminRoot = { querySelectorAll(selector) { return selector === '.kcbf-admi
 const labelTables = runInNewContext(extractFunction(js, 'labelResponsiveAdminTables') + '\nlabelResponsiveAdminTables', {});
 labelTables(adminRoot);
 assert.deepEqual(mobileCells.map(cell => cell.getAttribute('data-admin-label')), ['Reference', 'Status', 'Actions'], 'responsive rows retain accessible labels when visually converted to cards');
+
+const orderRenderer = runInNewContext([
+  extractFunction(js, 'humanizeStatus'),
+  extractFunction(js, 'makeButton'),
+  extractFunction(js, 'renderOrderDetails'),
+  'renderOrderDetails'
+].join('\n'), { document: { createElement: createNode } });
+const renderedOrder = orderRenderer({
+  id: 'local-test-order', order_reference: 'KCBF-TEST-01', created_at: '2026-01-01T10:00:00Z',
+  order_status: 'in_production', payment_status: 'paid', subtotal_kes: 740, delivery_fee_kes: 0, total_kes: 740,
+  customer_name: 'Test Customer', customer_telephone: '0700000000', customer_email: 'test@example.invalid',
+  shipping_address: { address_line_1: '<script>unsafe</script> road', city: 'Nairobi', county: 'Nairobi County', country: 'KE', postal_code: '00100' },
+  order_items: [{ product_name: 'Handmade Crochet Hat', quantity: 2, line_total_kes: 740 }],
+  payment_transactions: [{ provider: 'prowlpay', status: 'succeeded', amount_kes: 740, provider_reference: 'REF-TEST', mpesa_receipt: 'RCPT-TEST', created_at: '2026-01-01T10:01:00Z' }],
+  order_status_history: [{ previous_status: 'pending', new_status: 'in_production', created_at: '2026-01-01T10:02:00Z' }],
+  admin_notes: 'Local test note'
+});
+assert.match(renderedOrder.textContent, /Address line/);
+assert.match(renderedOrder.textContent, /City/);
+assert.match(renderedOrder.textContent, /County/);
+assert.match(renderedOrder.textContent, /Postal code/);
+assert.match(renderedOrder.textContent, /Quantity: 2 · Unit price: KES 370 · Subtotal: KES 740/);
+assert.match(renderedOrder.textContent, /Payment reference/);
+assert.match(renderedOrder.textContent, /M-Pesa receipt/);
+assert.match(renderedOrder.textContent, /In Production/);
+assert.doesNotMatch(renderedOrder.textContent, /\{"address_line_1"/);
+assert.doesNotMatch(renderedOrder.textContent, /2026-01-01T10:/, 'timestamps must be formatted for administrators');
+assert.match(js, /update\(\{ order_status: select\.value \}\)[\s\S]*Payment status was not changed\./, 'fulfilment status updates must stay separate from verified payment state');
+assert.doesNotMatch(js, /JSON\.stringify\(order\.shipping_address\)/, 'admin order details must not expose raw delivery JSON');
 
 console.log('PASS: dashboard metrics/filters, SalesSync layout, accessible mobile navigation/table labels, safe gallery rendering, and product-photo upload/preflight/cleanup behavior');

@@ -259,6 +259,154 @@
         return data || {};
     }
 
+    let notificationRequestId = '';
+
+    async function loadAdminNotifications() {
+        const list = document.querySelector('[data-admin-notification-list]');
+        const status = document.querySelector('[data-admin-notifications-status]');
+        if (!client || !currentUser || !list || !status) return;
+        const userId = currentUser.id;
+        status.textContent = 'Loading notifications…';
+        try {
+            const badge = await client.from('user_notifications').select('id', { count: 'exact', head: true })
+                .eq('recipient_user_id', userId).is('read_at', null).is('deleted_at', null);
+            if (badge.error) throw badge.error;
+            const count = Math.max(0, Number(badge.count) || 0);
+            const badgeNode = document.querySelector('[data-admin-notification-count]');
+            if (badgeNode) {
+                badgeNode.textContent = count > 99 ? '99+' : String(count);
+                badgeNode.hidden = count === 0;
+                badgeNode.setAttribute('aria-label', count + ' unread notifications');
+            }
+            const result = await client.from('user_notifications')
+                .select('id,title,message,link,created_at,delivered_at,read_at')
+                .eq('recipient_user_id', userId).is('deleted_at', null)
+                .order('created_at', { ascending: false }).limit(100);
+            if (result.error) throw result.error;
+            if (!currentUser || currentUser.id !== userId) return;
+            const records = Array.isArray(result.data) ? result.data : [];
+            list.replaceChildren();
+            status.textContent = records.length ? 'Showing your latest ' + records.length + ' notification' + (records.length === 1 ? '' : 's') + '.' : 'You’re all caught up. No notifications yet.';
+            records.forEach(function (record) {
+                const card = document.createElement('article');
+                card.className = 'kcbf-notification-card' + (record.read_at ? '' : ' is-unread');
+                card.setAttribute('data-admin-notification-id', record.id);
+                const heading = document.createElement('h3'); heading.className = 'h6 mb-2'; heading.textContent = record.title || 'Store update';
+                const message = document.createElement('p'); message.className = 'mb-2 text-break'; message.textContent = record.message || '';
+                const timeValue = record.created_at || record.delivered_at;
+                const time = document.createElement('time'); time.className = 'small text-muted d-block mb-2';
+                const parsedTime = timeValue ? new Date(timeValue) : null;
+                time.textContent = parsedTime && !Number.isNaN(parsedTime.getTime()) ? parsedTime.toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' }) : 'Date unavailable';
+                if (timeValue) time.setAttribute('datetime', String(timeValue));
+                card.append(heading, message, time);
+                if (typeof record.link === 'string') {
+                    try {
+                        const link = new URL(record.link, window.location.origin);
+                        if (link.origin === window.location.origin && link.pathname.startsWith('/multishop/')) {
+                            const anchor = document.createElement('a'); anchor.className = 'btn btn-sm btn-outline-primary mr-2 mb-1';
+                            anchor.href = link.pathname + link.search + link.hash; anchor.textContent = 'Open related details'; card.appendChild(anchor);
+                        }
+                    } catch (_) { /* Do not render an untrusted notification link. */ }
+                }
+                const read = makeButton(record.read_at ? 'Read' : 'Mark as read', 'notification-read', record.id, 'btn-outline-secondary');
+                read.disabled = Boolean(record.read_at); read.classList.add('mr-2', 'mb-1');
+                const remove = makeButton('Delete', 'notification-delete', record.id, 'btn-outline-danger'); remove.classList.add('mb-1');
+                card.append(read, remove); list.appendChild(card);
+            });
+        } catch (_) {
+            if (!currentUser || currentUser.id !== userId) return;
+            status.textContent = 'Notifications could not be loaded. Refresh and try again.';
+            list.replaceChildren();
+        }
+    }
+
+    async function loadNotificationRecipients() {
+        const select = document.querySelector('[data-notification-customer]');
+        if (!select || !client) return;
+        const { data, error } = await client.from('customer_profiles').select('user_id,full_name,email')
+            .order('user_id', { ascending: true }).limit(5000);
+        if (error) throw error;
+        const selected = select.value;
+        select.replaceChildren(new Option('Choose a customer', ''));
+        (data || []).forEach(function (profile) {
+            const label = String(profile.full_name || profile.email || 'Customer') + (profile.email ? ' · ' + profile.email : '');
+            select.add(new Option(label, profile.user_id));
+        });
+        if (selected) select.value = selected;
+    }
+
+    function syncNotificationRecipientMode() {
+        const mode = document.querySelector('[data-notification-recipient-mode]');
+        const wrap = document.querySelector('[data-notification-customer-wrap]');
+        const customer = document.querySelector('[data-notification-customer]');
+        const allOption = mode && mode.querySelector('[data-super-admin-only]');
+        if (allOption) allOption.hidden = !membership || membership.role !== 'super_admin';
+        if (mode && mode.value === 'all' && (!membership || membership.role !== 'super_admin')) mode.value = 'selected';
+        const all = Boolean(mode && mode.value === 'all' && membership && membership.role === 'super_admin');
+        if (wrap) wrap.hidden = all;
+        if (customer) customer.required = !all;
+    }
+
+    async function handleAdminNotificationAction(button) {
+        const id = button.getAttribute('data-id');
+        if (!id || !currentUser || !client) return;
+        button.disabled = true;
+        try {
+            const result = button.getAttribute('data-action') === 'notification-read'
+                ? await client.from('user_notifications').update({ read_at: new Date().toISOString() })
+                    .eq('id', id).eq('recipient_user_id', currentUser.id).is('deleted_at', null)
+                : await client.rpc('soft_delete_user_notifications', { p_notification_id: id });
+            const { error } = result;
+            if (error) throw error;
+            await loadAdminNotifications();
+        } catch (_) {
+            button.disabled = false;
+            throw new Error('This notification could not be updated. Refresh and try again.');
+        }
+    }
+
+    async function sendAdminNotification(form) {
+        const mode = document.querySelector('[data-notification-recipient-mode]')?.value || 'selected';
+        const recipient = document.querySelector('[data-notification-customer]')?.value || '';
+        const title = String(document.querySelector('[data-notification-title]')?.value || '').trim();
+        const message = String(document.querySelector('[data-notification-message]')?.value || '').trim();
+        const feedback = document.querySelector('[data-notification-send-status]');
+        const submit = form.querySelector('[data-notification-send]');
+        if (!['selected', 'all'].includes(mode)) {
+            if (feedback) feedback.textContent = 'Choose a supported notification recipient.';
+            return;
+        }
+        if (!isAllowed('admins:manage')) throw new Error('Administrator-management permission is required to send notifications.');
+        if (!title || title.length > 160 || !message || message.length > 2000 || (mode === 'selected' && !recipient)) {
+            if (feedback) feedback.textContent = 'Choose a customer and enter a title and message within the stated limits.';
+            return;
+        }
+        if (mode === 'all' && (!membership || membership.role !== 'super_admin')) throw new Error('Only the Super Admin can send an all-customer announcement.');
+        if (!notificationRequestId) notificationRequestId = window.crypto.randomUUID();
+        if (submit) submit.disabled = true;
+        if (feedback) feedback.textContent = 'Saving the in-app notification…';
+        try {
+            const result = await callAdminFunction('admin-management', 'POST', {
+                action: 'send-notification', recipientMode: mode, recipientUserId: mode === 'selected' ? recipient : null,
+                title: title, message: message, requestId: notificationRequestId
+            });
+            notificationRequestId = '';
+            const created = Number(result.created || 0);
+            if (feedback) feedback.textContent = result.alreadySent
+                ? 'This notification request was already saved; no duplicate was created.'
+                : created > 0
+                    ? 'Saved in-app notification for ' + created + ' customer account' + (created === 1 ? '' : 's') + '.'
+                    : 'No eligible customer accounts were found; nothing was sent.';
+            document.querySelector('[data-notification-title]').value = '';
+            document.querySelector('[data-notification-message]').value = '';
+        } catch (error) {
+            if (feedback) feedback.textContent = error.message || 'The notification could not be saved. Try again.';
+            throw error;
+        } finally {
+            if (submit) submit.disabled = false;
+        }
+    }
+
     function fillCategoryOptions() {
         const select = document.querySelector('#product-category');
         const current = select && select.value;
@@ -517,56 +665,146 @@
 
     function renderOrderDetails(order) {
         const wrapper = document.createElement('div');
+        wrapper.className = 'kcbf-admin-order-detail';
+        function dateLabel(value) {
+            if (!value) return 'Date unavailable';
+            const date = new Date(value);
+            return Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' });
+        }
+        function amountLabel(value) {
+            const amount = Number(value);
+            return Number.isFinite(amount) ? 'KES ' + amount.toLocaleString('en-KE', { maximumFractionDigits: 2 }) : 'Not recorded';
+        }
+        function field(parent, label, value) {
+            const entry = document.createElement('div');
+            entry.className = 'col-sm-6 col-lg-4 mb-2';
+            const name = document.createElement('strong');
+            name.className = 'd-block small text-muted';
+            name.textContent = label;
+            const content = document.createElement('span');
+            content.className = 'd-block text-break';
+            content.textContent = String(value || 'Not provided');
+            entry.append(name, content);
+            parent.appendChild(entry);
+        }
+        function section(title) {
+            const card = document.createElement('section');
+            card.className = 'card mb-3';
+            const body = document.createElement('div');
+            body.className = 'card-body';
+            const heading = document.createElement('h4');
+            heading.className = 'h6 mb-3';
+            heading.textContent = title;
+            body.appendChild(heading);
+            card.appendChild(body);
+            wrapper.appendChild(card);
+            return body;
+        }
+        const reference = String(order.order_reference || 'Unavailable');
+        const heading = document.createElement('h3');
+        heading.className = 'h5 mb-3';
+        heading.textContent = 'Order ' + reference;
+        wrapper.appendChild(heading);
+
+        const summary = section('Order summary');
+        const summaryFields = document.createElement('div');
+        summaryFields.className = 'row';
+        field(summaryFields, 'Order reference', reference);
+        field(summaryFields, 'Order date', dateLabel(order.created_at));
+        field(summaryFields, 'Payment status', humanizeStatus(order.payment_status));
+        field(summaryFields, 'Fulfilment status', humanizeStatus(order.order_status));
+        field(summaryFields, 'Subtotal', amountLabel(order.subtotal_kes));
+        field(summaryFields, 'Delivery charge', amountLabel(order.delivery_fee_kes));
+        field(summaryFields, 'Final amount', amountLabel(order.total_kes));
+        summary.appendChild(summaryFields);
+
+        const customer = section('Customer and delivery');
+        const customerFields = document.createElement('div');
+        customerFields.className = 'row';
+        field(customerFields, 'Customer name', order.customer_name);
+        field(customerFields, 'Telephone number', order.customer_telephone);
+        field(customerFields, 'Email address', order.customer_email);
+        let address = order.shipping_address;
+        if (typeof address === 'string') {
+            try { address = JSON.parse(address); } catch { address = null; }
+        }
+        if (!address || typeof address !== 'object' || Array.isArray(address)) address = {};
+        field(customerFields, 'Address line', [address.address_line_1, address.address_line_2].filter(Boolean).join(', '));
+        field(customerFields, 'City', address.city);
+        field(customerFields, 'County', address.county);
+        field(customerFields, 'Country', address.country);
+        if (address.postal_code) field(customerFields, 'Postal code', address.postal_code);
+        if (address.recipient_name) field(customerFields, 'Delivery recipient', address.recipient_name);
+        if (address.delivery_instructions) field(customerFields, 'Delivery instructions', address.delivery_instructions);
+        customer.appendChild(customerFields);
+
         const items = Array.isArray(order.order_items) ? order.order_items : [];
-        const itemHeading = document.createElement('strong'); itemHeading.textContent = 'Items'; wrapper.appendChild(itemHeading);
-        if (!items.length) { const emptyItems = document.createElement('p'); emptyItems.className = 'text-muted'; emptyItems.textContent = 'No line items are recorded.'; wrapper.appendChild(emptyItems); }
+        const itemSection = section('Products');
+        if (!items.length) { const emptyItems = document.createElement('p'); emptyItems.className = 'text-muted mb-0'; emptyItems.textContent = 'No products are recorded for this order.'; itemSection.appendChild(emptyItems); }
         else {
-            const list = document.createElement('ul'); list.className = 'mb-3';
+            const list = document.createElement('div');
             items.forEach(function (item) {
-                const line = document.createElement('li');
-                line.textContent = (Number(item.quantity) || 0) + ' × ' + String(item.product_name || 'Item') + ' — KES ' + Number(item.line_total_kes || 0).toLocaleString('en-KE');
+                const line = document.createElement('div');
+                line.className = 'border rounded p-3 mb-2';
+                const quantity = Math.max(0, Number(item.quantity) || 0);
+                const subtotal = Number(item.line_total_kes);
+                const productName = document.createElement('strong');
+                productName.className = 'd-block mb-2';
+                productName.textContent = String(item.product_name || 'Product');
+                const detail = document.createElement('span');
+                detail.className = 'small text-muted';
+                detail.textContent = 'Quantity: ' + quantity + ' · Unit price: ' + amountLabel(quantity > 0 && Number.isFinite(subtotal) ? subtotal / quantity : NaN) + ' · Subtotal: ' + amountLabel(subtotal);
+                line.append(productName, detail);
                 list.appendChild(line);
             });
-            wrapper.appendChild(list);
+            itemSection.appendChild(list);
         }
-        const contact = document.createElement('p');
-        contact.className = 'mb-2';
-        contact.textContent = 'Customer telephone: ' + String(order.customer_telephone || 'Not provided');
-        wrapper.appendChild(contact);
-        const address = document.createElement('p');
-        address.className = 'mb-3';
-        address.textContent = 'Delivery address: ' + (order.shipping_address ? JSON.stringify(order.shipping_address).slice(0, 4000) : 'Not provided');
-        wrapper.appendChild(address);
 
         const transactions = Array.isArray(order.payment_transactions) ? order.payment_transactions : [];
-        const paymentHeading = document.createElement('strong'); paymentHeading.textContent = 'Payment activity (read-only)'; wrapper.appendChild(paymentHeading);
-        const paymentList = document.createElement('ul'); paymentList.className = 'mb-3';
-        if (!transactions.length) paymentList.appendChild(document.createElement('li')).textContent = 'No payment transaction has been recorded.';
+        const paymentSection = section('Payment activity · read only');
+        const paymentList = document.createElement('div');
+        if (!transactions.length) { const empty = document.createElement('p'); empty.className = 'text-muted mb-0'; empty.textContent = 'No payment transaction has been recorded.'; paymentList.appendChild(empty); }
         transactions.forEach(function (payment) {
-            const line = document.createElement('li');
-            line.textContent = String(payment.provider || 'Provider') + ' — ' + String(payment.status || 'unknown') + ' — KES ' + Number(payment.amount_kes || 0).toLocaleString('en-KE') + ' — provider ref: ' + String(payment.provider_reference || '—') + ' — M-Pesa receipt: ' + String(payment.mpesa_receipt || '—') + ' — ' + String(payment.created_at || 'Date unavailable');
+            const line = document.createElement('div');
+            line.className = 'border rounded p-3 mb-2';
+            const provider = String(payment.provider || 'Not recorded').replaceAll('_', ' ');
+            const paymentHeading = document.createElement('strong');
+            paymentHeading.className = 'd-block mb-2';
+            paymentHeading.textContent = provider.toLowerCase() === 'prowlpay' ? 'ProwlPay' : provider;
+            const details = document.createElement('div');
+            details.className = 'row small';
+            field(details, 'Payment method', paymentHeading.textContent);
+            field(details, 'Payment status', humanizeStatus(payment.status));
+            field(details, 'Amount', amountLabel(payment.amount_kes));
+            field(details, 'Payment reference', payment.provider_reference);
+            field(details, 'M-Pesa receipt', payment.mpesa_receipt);
+            field(details, 'Payment date', dateLabel(payment.created_at));
+            line.append(paymentHeading, details);
             paymentList.appendChild(line);
         });
-        wrapper.appendChild(paymentList);
+        paymentSection.appendChild(paymentList);
 
         const history = Array.isArray(order.order_status_history) ? order.order_status_history : [];
-        const historyHeading = document.createElement('strong'); historyHeading.textContent = 'Fulfilment history'; wrapper.appendChild(historyHeading);
-        const historyList = document.createElement('ul'); historyList.className = 'mb-3';
-        if (!history.length) historyList.appendChild(document.createElement('li')).textContent = 'No status changes have been recorded.';
-        history.forEach(function (entry) {
+        const historySection = section('Fulfilment history');
+        const historyList = document.createElement('ol');
+        historyList.className = 'mb-0 pl-3';
+        if (!history.length) { const empty = document.createElement('li'); empty.className = 'text-muted'; empty.textContent = 'No status changes have been recorded.'; historyList.appendChild(empty); }
+        history.slice().sort(function (a, b) { return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime(); }).forEach(function (entry) {
             const line = document.createElement('li');
-            line.textContent = String(entry.previous_status || 'created') + ' → ' + String(entry.new_status || 'unknown') + ' — ' + String(entry.created_at || 'Date unavailable');
+            line.className = 'mb-2';
+            line.textContent = humanizeStatus(entry.previous_status || 'created') + ' → ' + humanizeStatus(entry.new_status || 'unknown') + ' · ' + dateLabel(entry.created_at);
             historyList.appendChild(line);
         });
-        wrapper.appendChild(historyList);
+        historySection.appendChild(historyList);
 
+        const notesSection = section('Administrator notes');
         const notesLabel = document.createElement('label');
-        notesLabel.textContent = 'Admin notes';
+        notesLabel.textContent = 'Notes for this order';
         const notes = document.createElement('textarea');
         notes.className = 'form-control form-control-sm mb-2'; notes.rows = 2; notes.maxLength = 4000;
         notes.value = order.admin_notes || ''; notes.setAttribute('data-order-notes', order.id);
-        notesLabel.appendChild(notes); wrapper.appendChild(notesLabel);
-        wrapper.appendChild(makeButton('Save notes', 'save-order-notes', order.id, 'btn-outline-dark'));
+        notesLabel.appendChild(notes); notesSection.appendChild(notesLabel);
+        notesSection.appendChild(makeButton('Save notes', 'save-order-notes', order.id, 'btn-outline-dark'));
         return wrapper;
     }
 
@@ -575,7 +813,7 @@
         const body = document.querySelector('[data-orders-table]');
         if (shouldReset) { orderOffset = 0; if (body) body.replaceChildren(); }
         let query = client.from('orders')
-            .select('id,order_reference,user_id,order_status,payment_status,currency_code,total_kes,customer_name,customer_email,customer_telephone,shipping_address,admin_notes,created_at,order_items(id,product_name,quantity,line_total_kes),payment_transactions(id,provider,status,amount_kes,provider_reference,provider_transaction_id,mpesa_receipt,created_at),order_status_history(id,previous_status,new_status,created_at)')
+            .select('id,order_reference,user_id,order_status,payment_status,currency_code,subtotal_kes,delivery_fee_kes,total_kes,customer_name,customer_email,customer_telephone,shipping_address,admin_notes,created_at,order_items(id,product_name,quantity,line_total_kes),payment_transactions(id,provider,status,amount_kes,provider_reference,provider_transaction_id,mpesa_receipt,created_at),order_status_history(id,previous_status,new_status,created_at)')
             .order('created_at', { ascending: false });
         const statusFilter = document.querySelector('[data-order-status-filter]')?.value || 'all';
         const paymentFilter = document.querySelector('[data-order-payment-filter]')?.value || 'all';
@@ -614,12 +852,27 @@
         return count;
     }
 
+    async function refreshOrderDetails(orderId) {
+        const detailRow = document.querySelector('[data-order-details-row="' + CSS.escape(orderId) + '"]');
+        if (!detailRow || detailRow.hidden) return;
+        const { data, error } = await client.from('orders')
+            .select('id,order_reference,user_id,order_status,payment_status,currency_code,subtotal_kes,delivery_fee_kes,total_kes,customer_name,customer_email,customer_telephone,shipping_address,admin_notes,created_at,order_items(id,product_name,quantity,line_total_kes),payment_transactions(id,provider,status,amount_kes,provider_reference,provider_transaction_id,mpesa_receipt,created_at),order_status_history(id,previous_status,new_status,created_at)')
+            .eq('id', orderId).maybeSingle();
+        if (error) throw error;
+        if (!data) throw new Error('The updated order could not be reloaded.');
+        const cell = detailRow.querySelector('td');
+        if (cell) cell.replaceChildren(renderOrderDetails(data));
+        const select = document.querySelector('[data-order-status="' + CSS.escape(orderId) + '"]');
+        if (select) select.value = data.order_status;
+    }
+
     async function saveOrderStatus(button) {
         const id = button.getAttribute('data-id');
         const select = document.querySelector('[data-order-status="' + CSS.escape(id) + '"]');
         if (!select || !orderStatuses.includes(select.value)) throw new Error('Choose a valid fulfilment status.');
         const { error } = await client.from('orders').update({ order_status: select.value }).eq('id', id).select('id').single();
         if (error) throw error;
+        await refreshOrderDetails(id);
         showStatus('Order fulfilment status updated. Payment status was not changed.', 'success');
     }
 
@@ -1666,6 +1919,11 @@
             await loadCustomers(true);
         } else if (tab === 'orders' && membership && ['admin', 'super_admin'].includes(membership.role)) {
             await loadOrders(true);
+        } else if (tab === 'notifications' && membership && ['admin', 'super_admin'].includes(membership.role)) {
+            const tasks = [loadAdminNotifications()];
+            if (isAllowed('admins:manage')) tasks.push(loadNotificationRecipients());
+            await Promise.all(tasks);
+            syncNotificationRecipientMode();
         } else if (tab === 'team' && isAllowed('admins:manage')) {
             await refreshAdminList();
         }
@@ -1746,6 +2004,10 @@
         });
         document.querySelectorAll('[data-requires-role="store-admin"]').forEach(function (element) {
             element.hidden = !(membership && membership.status === 'active' && ['admin', 'super_admin'].includes(membership.role));
+        });
+        document.querySelectorAll('[data-requires-permission]').forEach(function (element) {
+            const permission = element.getAttribute('data-requires-permission');
+            if (permission) element.hidden = !isAllowed(permission);
         });
         document.querySelectorAll('[data-admin-tab-link]').forEach(function (button) {
             const permission = button.getAttribute('data-requires-permission');
@@ -1887,6 +2149,24 @@
             }
         });
         document.querySelector('[data-customers-more]')?.addEventListener('click', async function () { try { await loadCustomers(false); } catch (error) { showStatus(error.message || 'Customers could not be loaded.', 'error'); } });
+        document.querySelector('[data-admin-notifications-refresh]')?.addEventListener('click', async function () {
+            try { await loadAdminNotifications(); if (isAllowed('admins:manage')) await loadNotificationRecipients(); }
+            catch (error) { showStatus(error.message || 'Notifications could not be refreshed.', 'error'); }
+        });
+        document.querySelector('[data-notification-recipient-mode]')?.addEventListener('change', syncNotificationRecipientMode);
+        document.querySelector('[data-admin-notification-list]')?.addEventListener('click', async function (event) {
+            const button = event.target.closest('button[data-action="notification-read"], button[data-action="notification-delete"]');
+            if (!button) return;
+            try { await handleAdminNotificationAction(button); }
+            catch (error) { showStatus(error.message || 'Notification could not be updated.', 'error'); }
+        });
+        document.querySelector('[data-admin-notification-form]')?.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const form = event.currentTarget;
+            if (!form.reportValidity()) return;
+            try { await sendAdminNotification(form); }
+            catch (error) { showStatus(error.message || 'Notification could not be sent.', 'error'); }
+        });
         document.querySelector('[data-products-more]')?.addEventListener('click', async function () { try { await loadProducts(false); } catch (error) { showStatus(productErrorDetails(error, 'load').message, 'error'); } });
         document.querySelector('[data-product-filter-apply]')?.addEventListener('click', async function () { try { await loadProducts(true); } catch (error) { showStatus(productErrorDetails(error, 'load').message, 'error'); } });
         document.querySelector('[data-product-filter-clear]')?.addEventListener('click', async function () {
@@ -2237,6 +2517,10 @@
         bindForms();
         try {
             await loadDashboardData();
+            await loadAdminNotifications();
+            window.setInterval(function () {
+                if (currentUser && document.visibilityState === 'visible') loadAdminNotifications();
+            }, 45000);
             // A verified session is not evidence that any particular product or media write succeeded.
             // Keep the status region available for concrete action results instead of showing a green
             // authorization banner that can be mistaken for proof of a successful catalog write.

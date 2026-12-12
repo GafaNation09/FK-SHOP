@@ -10,6 +10,10 @@
     const orderRegion = document.querySelector('[data-order-history]');
     const orderDetail = document.querySelector('[data-order-detail]');
     const orderMore = document.querySelector('[data-order-load-more]');
+    const notificationList = document.querySelector('[data-account-notification-list]');
+    const notificationStatus = document.querySelector('[data-account-notifications-status]');
+    const notificationCount = document.querySelector('[data-account-notification-count]');
+    const notificationDeleteAll = document.querySelector('[data-account-notifications-delete-all]');
     const profileStatus = document.querySelector('[data-profile-status]');
     const emailStatus = document.querySelector('[data-email-status]');
     const addressStatus = document.querySelector('[data-address-status]');
@@ -17,15 +21,44 @@
     const nameInput = document.querySelector('#customer-full-name');
     const telephoneInput = document.querySelector('#customer-telephone');
     const currentEmailInput = document.querySelector('#customer-current-email');
+    const accountNavigation = document.querySelector('[data-account-navigation]');
+    const accountMenuToggle = document.querySelector('[data-account-menu-toggle]');
+    const accountFeatureImage = document.querySelector('[data-account-feature-image]');
     const PAGE_SIZE = 25;
     const ORDER_COLUMNS = 'id,order_reference,order_status,payment_status,currency_code,subtotal_kes,delivery_fee_kes,total_kes,shipping_address,created_at,order_items(id,product_id,product_name,product_slug,photo_url,quantity,unit_price_kes,line_total_kes,selected_options),payment_transactions(id,status,amount_kes,provider,provider_reference,provider_transaction_id,mpesa_receipt,created_at,updated_at),order_status_history(id,previous_status,new_status,created_at)';
-    const sectionNames = ['personal', 'orders', 'address', 'payment', 'password'];
+    const sectionNames = ['personal', 'orders', 'address', 'payment', 'password', 'notifications'];
     let supabase = null;
     let activeUser = null;
     let loadVersion = 0;
     let orderOffset = 0;
     let ordersLoading = false;
     let orderButtonsEnabled = true;
+
+    function setAccountMenuOpen(open) {
+        if (!accountNavigation || !accountMenuToggle) return;
+        const isOpen = Boolean(open);
+        accountNavigation.classList.toggle('is-open', isOpen);
+        accountMenuToggle.setAttribute('aria-expanded', String(isOpen));
+        accountMenuToggle.setAttribute('aria-label', isOpen ? 'Close account sections' : 'Open account sections');
+    }
+
+    if (accountMenuToggle) accountMenuToggle.addEventListener('click', function () {
+        setAccountMenuOpen(accountMenuToggle.getAttribute('aria-expanded') !== 'true');
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && accountNavigation && accountNavigation.classList.contains('is-open')) {
+            setAccountMenuOpen(false);
+            accountMenuToggle.focus();
+        }
+    });
+    window.addEventListener('resize', function () {
+        if (window.matchMedia && window.matchMedia('(min-width: 768px)').matches) setAccountMenuOpen(false);
+    });
+    if (accountFeatureImage) accountFeatureImage.addEventListener('error', function () {
+        const feature = accountFeatureImage.closest('.kcbf-account-feature');
+        if (feature) feature.classList.add('kcbf-account-feature--image-fallback');
+        accountFeatureImage.hidden = true;
+    }, { once: true });
 
     function status(target, message, kind) {
         if (!target) return;
@@ -76,6 +109,78 @@
         return labels[String(value || '').trim().toLowerCase()] || 'Status being checked';
     }
 
+    function setNotificationCount(count) {
+        if (!notificationCount) return;
+        const unread = Number.isSafeInteger(Number(count)) ? Math.max(0, Number(count)) : 0;
+        notificationCount.textContent = unread > 99 ? '99+' : String(unread);
+        notificationCount.hidden = unread === 0;
+        notificationCount.setAttribute('aria-label', unread + ' unread notification' + (unread === 1 ? '' : 's'));
+    }
+
+    async function loadAccountNotifications() {
+        if (!notificationList || !notificationStatus) return;
+        if (!supabase || !activeUser) {
+            notificationList.replaceChildren();
+            notificationStatus.textContent = 'Sign in to view notifications for your account.';
+            setNotificationCount(0);
+            if (notificationDeleteAll) notificationDeleteAll.disabled = true;
+            return;
+        }
+        const userId = activeUser.id;
+        notificationStatus.textContent = 'Loading your notifications…';
+        try {
+            const badge = await supabase.from('user_notifications').select('id', { count: 'exact', head: true })
+                .eq('recipient_user_id', userId).is('read_at', null).is('deleted_at', null);
+            if (badge.error) throw badge.error;
+            if (!activeUser || activeUser.id !== userId) return;
+            setNotificationCount(badge.count || 0);
+            const result = await supabase.from('user_notifications')
+                .select('id,notification_type,title,message,link,delivery_status,delivered_at,read_at,created_at')
+                .eq('recipient_user_id', userId).is('deleted_at', null)
+                .order('created_at', { ascending: false }).limit(100);
+            if (result.error) throw result.error;
+            if (!activeUser || activeUser.id !== userId) return;
+            const records = Array.isArray(result.data) ? result.data : [];
+            notificationList.replaceChildren();
+            notificationStatus.textContent = records.length ? 'Showing your latest ' + records.length + ' notification' + (records.length === 1 ? '' : 's') + '.' : 'You’re all caught up. No notifications yet.';
+            if (notificationDeleteAll) notificationDeleteAll.disabled = records.length === 0;
+            records.forEach(function (record) {
+                const article = node('article', null, 'kcbf-notification-card' + (record.read_at ? '' : ' is-unread'));
+                article.setAttribute('data-notification-id', String(record.id));
+                const heading = node('h4', record.title || 'Store update', 'h6 mb-2');
+                article.appendChild(heading);
+                article.appendChild(node('p', record.message || '', 'mb-2 text-break'));
+                const received = record.created_at || record.delivered_at;
+                const time = node('time', dateText(received), 'small text-muted d-block mb-2');
+                if (received) time.setAttribute('datetime', String(received));
+                article.appendChild(time);
+                if (typeof record.link === 'string') {
+                    try {
+                        const link = new URL(record.link, window.location.origin);
+                        if (link.origin === window.location.origin && link.pathname.startsWith('/multishop/')) {
+                            const anchor = node('a', 'Open related details', 'btn btn-sm btn-outline-primary mr-2 mb-1');
+                            anchor.href = link.pathname + link.search + link.hash;
+                            article.appendChild(anchor);
+                        }
+                    } catch (_) { /* An invalid stored destination is not rendered as a link. */ }
+                }
+                const read = node('button', record.read_at ? 'Read' : 'Mark as read', 'btn btn-sm btn-outline-secondary mr-2 mb-1');
+                read.type = 'button'; read.disabled = Boolean(record.read_at); read.setAttribute('data-notification-read', String(record.id));
+                article.appendChild(read);
+                const remove = node('button', 'Delete', 'btn btn-sm btn-outline-danger mb-1');
+                remove.type = 'button'; remove.setAttribute('data-notification-delete', String(record.id));
+                article.appendChild(remove);
+                notificationList.appendChild(article);
+            });
+        } catch (_) {
+            if (!activeUser || activeUser.id !== userId) return;
+            notificationStatus.textContent = 'Notifications could not be loaded. Refresh and try again.';
+            notificationList.replaceChildren();
+            setNotificationCount(0);
+            if (notificationDeleteAll) notificationDeleteAll.disabled = true;
+        }
+    }
+
     function appendLabelValue(parent, label, value) {
         const p = node('p', null, 'mb-1');
         p.appendChild(node('strong', label + ': '));
@@ -85,7 +190,7 @@
 
     function selectSection(name) {
         const selected = sectionNames.indexOf(name) >= 0 ? name : 'personal';
-        document.querySelectorAll('[data-account-section]').forEach(function (button) {
+        document.querySelectorAll('[data-account-navigation] [data-account-section]').forEach(function (button) {
             const active = button.getAttribute('data-account-section') === selected;
             button.classList.toggle('active', active);
             button.setAttribute('aria-selected', String(active));
@@ -93,6 +198,8 @@
         document.querySelectorAll('[data-account-panel]').forEach(function (panel) {
             panel.hidden = panel.getAttribute('data-account-panel') !== selected;
         });
+        setAccountMenuOpen(false);
+        if (selected === 'notifications') loadAccountNotifications();
     }
 
     document.querySelectorAll('[data-account-section]').forEach(function (button) {
@@ -384,6 +491,39 @@
         if (activeUser) loadOrders(activeUser, loadVersion, true);
     });
 
+    if (notificationList) notificationList.addEventListener('click', async function (event) {
+        const button = event.target && event.target.closest ? event.target.closest('[data-notification-read], [data-notification-delete]') : null;
+        if (!button || !activeUser || !supabase) return;
+        const id = button.getAttribute('data-notification-read') || button.getAttribute('data-notification-delete') || '';
+        if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+        button.disabled = true;
+        try {
+            const result = button.hasAttribute('data-notification-read')
+                ? await supabase.from('user_notifications').update({ read_at: new Date().toISOString() })
+                    .eq('id', id).eq('recipient_user_id', activeUser.id).is('deleted_at', null)
+                : await supabase.rpc('soft_delete_user_notifications', { p_notification_id: id });
+            if (result.error) throw result.error;
+            await loadAccountNotifications();
+        } catch (_) {
+            notificationStatus.textContent = 'That notification could not be updated. Refresh and try again.';
+            button.disabled = false;
+        }
+    });
+
+    if (notificationDeleteAll) notificationDeleteAll.addEventListener('click', async function () {
+        if (!activeUser || !supabase || notificationDeleteAll.disabled) return;
+        notificationDeleteAll.disabled = true;
+        try {
+            const result = await supabase.rpc('soft_delete_user_notifications', { p_notification_id: null });
+            if (result.error) throw result.error;
+            await loadAccountNotifications();
+        } catch (_) {
+            notificationStatus.textContent = 'Your notifications could not be deleted. Refresh and try again.';
+            notificationDeleteAll.disabled = false;
+        }
+    });
+    document.querySelector('[data-account-notifications-refresh]')?.addEventListener('click', loadAccountNotifications);
+
     async function loadUserData(user) {
         const version = ++loadVersion;
         activeUser = user || null;
@@ -399,6 +539,10 @@
             if (orderRegion) orderRegion.replaceChildren(node('p', 'Sign in to view your order history.', 'text-muted mb-0'));
             if (orderDetail) { orderDetail.replaceChildren(); orderDetail.hidden = true; }
             if (orderMore) orderMore.hidden = true;
+            if (notificationList) notificationList.replaceChildren();
+            if (notificationStatus) notificationStatus.textContent = 'Sign in to view notifications for your account.';
+            setNotificationCount(0);
+            if (notificationDeleteAll) notificationDeleteAll.disabled = true;
             return;
         }
         if (currentEmailInput) currentEmailInput.value = activeUser.email || '';
@@ -419,6 +563,7 @@
             const params = new URLSearchParams(window.location.search || '');
             selectSection(sectionNames.includes(params.get('section')) ? params.get('section') : params.has('order') ? 'orders' : 'personal');
             await loadOrders(activeUser, version, false);
+            await loadAccountNotifications();
         } catch (error) {
             if (version !== loadVersion) return;
             status(profileStatus, 'Could not load your saved details: ' + errorText(error), 'error');
@@ -440,9 +585,13 @@
             await loadUserData(session && session.user);
             if (supabase.auth.onAuthStateChange) supabase.auth.onAuthStateChange(function (event, nextSession) {
                 if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+                    if (event === 'SIGNED_OUT') setAccountMenuOpen(false);
                     window.setTimeout(function () { loadUserData(nextSession && nextSession.user); }, 0);
                 }
             });
+            window.setInterval(function () {
+                if (activeUser && document.visibilityState === 'visible') loadAccountNotifications();
+            }, 45000);
         } catch (error) {
             status(profileStatus, 'Could not load your saved details: ' + errorText(error), 'error');
             if (orderRegion) orderRegion.replaceChildren(node('p', 'Could not load your order history. Please refresh and try again.', 'text-danger mb-0'));

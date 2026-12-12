@@ -66,6 +66,7 @@
                         <span class="kcbf-admin-nav-heading">Transactions</span>
                         <button class="nav-link text-left" type="button" data-admin-tab="orders" data-requires-role="store-admin"><i class="fas fa-receipt" aria-hidden="true"></i><span>Sales &amp; orders</span></button>
                         <button class="nav-link text-left" type="button" data-admin-tab="customers" data-requires-role="store-admin"><i class="fas fa-users" aria-hidden="true"></i><span>Customers</span></button>
+                        <button class="nav-link text-left" type="button" data-admin-tab="notifications" data-requires-role="store-admin"><i class="far fa-bell" aria-hidden="true"></i><span>Notifications</span><span class="badge badge-light ml-auto" data-admin-notification-count hidden>0</span></button>
                         <span class="kcbf-admin-nav-heading">Store settings</span>
                         <button class="nav-link text-left" type="button" data-admin-tab="content" data-requires-permission="content:write"><i class="fas fa-sliders-h" aria-hidden="true"></i><span>Store content</span></button>
                         <button class="nav-link text-left" type="button" data-admin-tab="team" data-requires-permission="admins:manage"><i class="fas fa-user-shield" aria-hidden="true"></i><span>Administrator access</span></button>
@@ -227,6 +228,24 @@
                         <h2 class="h3 mb-1">Customers</h2><p class="text-muted">Update customer names and telephone numbers. Email is managed through account authentication and cannot be changed here.</p>
                         <div class="kcbf-admin-table-wrap"><table class="table table-striped kcbf-admin-table"><thead><tr><th>Email</th><th>Name</th><th>Telephone</th><th>Update</th></tr></thead><tbody data-customers-table></tbody></table></div>
                         <button class="btn btn-outline-dark" type="button" data-customers-more>Load more customers</button>
+                    </section>
+                    <section class="kcbf-admin-section" data-admin-section="notifications" hidden>
+                        <div class="d-flex align-items-center justify-content-between flex-wrap mb-3"><div><h2 class="h3 mb-1">Notifications</h2><p class="text-muted mb-0">In-app updates for this administrator account.</p></div><button class="btn btn-outline-secondary mt-2" type="button" data-admin-notifications-refresh>Refresh</button></div>
+                        <p class="small text-muted" data-admin-notifications-status role="status" aria-live="polite">Loading notifications…</p>
+                        <div class="kcbf-notification-list mb-4" data-admin-notification-list aria-live="polite"></div>
+                        <section class="card kcbf-admin-card" data-notification-send-panel data-requires-permission="admins:manage" hidden>
+                            <div class="card-body"><h3 class="h5">Send a customer notification</h3><p class="small text-muted">In-app only. Business-wide announcements are limited to the Super Admin. No email or push message will be sent.</p>
+                                <form data-admin-notification-form novalidate>
+                                    <div class="form-row">
+                                        <div class="form-group col-md-4"><label for="notification-recipient-mode">Send to</label><select class="custom-select" id="notification-recipient-mode" data-notification-recipient-mode><option value="selected">Selected customer</option><option value="all" data-super-admin-only>All customers</option></select></div>
+                                        <div class="form-group col-md-8" data-notification-customer-wrap><label for="notification-customer">Customer account</label><select class="custom-select" id="notification-customer" data-notification-customer required><option value="">Choose a customer</option></select></div>
+                                    </div>
+                                    <div class="form-group"><label for="notification-title">Title</label><input class="form-control" id="notification-title" data-notification-title maxlength="160" required></div>
+                                    <div class="form-group"><label for="notification-message">Message</label><textarea class="form-control" id="notification-message" data-notification-message rows="4" maxlength="2000" required></textarea></div>
+                                    <button class="btn btn-primary" type="submit" data-notification-send>Send notification</button><p class="small mt-2 mb-0" data-notification-send-status role="status" aria-live="polite"></p>
+                                </form>
+                            </div>
+                        </section>
                     </section>
                     <section class="kcbf-admin-section" data-admin-section="orders" hidden>
                         <h2 class="h3 mb-1">Orders</h2><p class="text-muted">Update fulfilment status only. Payment status is read-only.</p>

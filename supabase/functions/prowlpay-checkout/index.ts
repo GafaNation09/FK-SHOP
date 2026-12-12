@@ -225,7 +225,11 @@ Deno.serve(async (request: Request) => {
       console.error(JSON.stringify({ event: 'prowlpay_guest_session_unavailable', reason: 'limiter_rpc_failed', code: /^[0-9A-Z]{5}$/.test(String(error.code || '')) ? error.code : 'UNKNOWN' }))
       return json(503, { error: 'Secure checkout could not establish your session. Please try again shortly.' }, origin)
     }
-    if (allowed !== true) return json(429, { error: 'Checkout has reached its temporary request limit. Please wait and try again.' }, origin)
+    if (allowed === false) return json(429, { error: 'Checkout has reached its temporary request limit. Please wait and try again.' }, origin)
+    if (allowed !== true) {
+      console.error(JSON.stringify({ event: 'prowlpay_guest_session_unavailable', reason: 'limiter_returned_invalid_result' }))
+      return json(503, { error: 'Secure checkout could not establish your session. Please try again shortly.' }, origin)
+    }
     return json(200, { guest_access_token: await issueGuestToken(serviceKey) }, origin)
   }
 
@@ -334,9 +338,17 @@ Deno.serve(async (request: Request) => {
     return json(503, { error: 'Checkout security checks are temporarily unavailable. Please try again shortly.' }, origin)
   }
   if (checkout?.rate_limited === true) {
-    const limitScope = checkout.rate_limit_scope === 'customer_session' ? 'customer_session' : 'ip'
+    const limitScope = checkout.rate_limit_scope
+    if (limitScope !== 'customer_session' && limitScope !== 'ip') {
+      console.error(JSON.stringify({ event: 'prowlpay_checkout_rate_limit_unavailable', reason: 'invalid_limit_scope', stk_request_attempted: false }))
+      return json(503, { error: 'Checkout security checks are temporarily unavailable. Please try again shortly.' }, origin)
+    }
     console.warn(JSON.stringify({ event: 'prowlpay_checkout_rate_limited', scope: limitScope, order_created: false, stk_request_attempted: false }))
     return json(429, { error: 'Checkout has reached its temporary request limit. Please wait and try again.' }, origin)
+  }
+  if (checkout?.rate_limited !== undefined && checkout.rate_limited !== false) {
+    console.error(JSON.stringify({ event: 'prowlpay_checkout_rate_limit_unavailable', reason: 'invalid_limit_result', stk_request_attempted: false }))
+    return json(503, { error: 'Checkout security checks are temporarily unavailable. Please try again shortly.' }, origin)
   }
   if (!checkout || !checkout.transaction_id || !checkout.order_id) return json(503, { error: 'Checkout could not be prepared.' }, origin)
   const baseResult: Record<string, unknown> = {
@@ -350,8 +362,16 @@ Deno.serve(async (request: Request) => {
   }
 
   const { data: claimed, error: claimError } = await admin.rpc('claim_prowlpay_initiation', { p_transaction_id: checkout.transaction_id })
-  if (claimError || claimed !== true) {
+  if (claimError) {
+    console.error(JSON.stringify({ event: 'prowlpay_checkout_initiation_claim_failed', code: /^[0-9A-Z]{5}$/.test(String(claimError.code || '')) ? claimError.code : 'UNKNOWN', stk_request_attempted: false }))
+    return json(503, { order: baseResult, error: 'Payment status is being checked before another prompt can be requested. Please refresh shortly.' }, origin)
+  }
+  if (claimed === false) {
     return json(200, { order: baseResult, message: 'Payment initiation is already being processed. Check the status before trying again.' }, origin)
+  }
+  if (claimed !== true) {
+    console.error(JSON.stringify({ event: 'prowlpay_checkout_initiation_claim_failed', code: 'INVALID_RESULT', stk_request_attempted: false }))
+    return json(503, { order: baseResult, error: 'Payment status is being checked before another prompt can be requested. Please refresh shortly.' }, origin)
   }
 
   let providerRequestAttempted = false

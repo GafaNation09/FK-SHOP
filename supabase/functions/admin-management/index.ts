@@ -266,7 +266,7 @@ async function handleRequest(request: Request): Promise<Response> {
   if (authError || !actor) return authError || jsonResponse(request, 401, { error: 'Sign in is required.' })
 
   const isMutationRequest = request.method === 'PATCH' || request.method === 'DELETE'
-    || (request.method === 'POST' && ['invite', 'retry-product-media-cleanup'].includes(String(body.action || '')))
+    || (request.method === 'POST' && ['invite', 'retry-product-media-cleanup', 'send-notification'].includes(String(body.action || '')))
   const rateLimitResponse = await enforceAdminRequestLimit(request, clients, actor, isMutationRequest)
   if (rateLimitResponse) return rateLimitResponse
 
@@ -294,6 +294,37 @@ async function handleRequest(request: Request): Promise<Response> {
     }
     if (pendingCount === null) return jsonResponse(request, 503, { error: 'Product media cleanup could not be checked. Retry again shortly.' })
     return jsonResponse(request, 200, { productDeleted: false, pendingCount: pendingCount })
+  }
+
+  if (request.method === 'POST' && body.action === 'send-notification') {
+    const mode = body.recipientMode === 'all' ? 'all' : body.recipientMode === 'selected' ? 'selected' : ''
+    const recipientUserId = typeof body.recipientUserId === 'string' && UUID_PATTERN.test(body.recipientUserId) ? body.recipientUserId : null
+    const requestId = typeof body.requestId === 'string' && UUID_PATTERN.test(body.requestId) ? body.requestId : ''
+    const title = typeof body.title === 'string' ? body.title.trim() : ''
+    const message = typeof body.message === 'string' ? body.message.trim() : ''
+    if (!mode || !requestId || title.length < 1 || title.length > 160 || message.length < 1 || message.length > 2000
+        || (mode === 'selected' && !recipientUserId) || (mode === 'all' && recipientUserId)) {
+      return jsonResponse(request, 400, { error: 'Enter a title and message, then choose a valid notification recipient.' })
+    }
+    if (mode === 'all' && actor.role !== 'super_admin') {
+      return jsonResponse(request, 403, { error: 'Only the Super Admin can send an all-customer announcement.' })
+    }
+    const { data, error } = await clients.admin.rpc('send_admin_notification', {
+      p_actor_user_id: actor.id,
+      p_recipient_user_id: recipientUserId,
+      p_all_customers: mode === 'all',
+      p_title: title,
+      p_message: message,
+      p_request_id: requestId
+    })
+    if (error) {
+      if (error.code === '42501') return jsonResponse(request, 403, { error: 'This notification action is not permitted.' })
+      if (error.code === '22023') return jsonResponse(request, 400, { error: 'The notification request is invalid.' })
+      if (error.code === 'P0002') return jsonResponse(request, 404, { error: 'The selected customer could not be found.' })
+      return jsonResponse(request, 503, { error: 'The notification could not be saved. Please try again.' })
+    }
+    const outcome = data && typeof data === 'object' ? data as Record<string, unknown> : {}
+    return jsonResponse(request, 200, { created: Number(outcome.created) || 0, alreadySent: outcome.already_sent === true })
   }
 
   if (request.method === 'POST') {
