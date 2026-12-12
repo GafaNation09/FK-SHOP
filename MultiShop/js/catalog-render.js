@@ -8,6 +8,7 @@
         available: 'Available',
         in_stock: 'In stock',
         limited_stock: 'Limited stock',
+        made_to_order: 'Made to order',
         contact_for_availability: 'Contact to confirm availability',
         out_of_stock: 'Out of stock',
         to_be_confirmed: 'Availability to be confirmed'
@@ -64,11 +65,13 @@
         const value = product.priceKes !== undefined ? product.priceKes :
             (product.price_kes !== undefined ? product.price_kes : product.base_price_kes);
         const availability = product.availability || product.availability_status || '';
+        const modes = product.ordering_modes || product.orderingModes || [];
+        const madeToOrder = Array.isArray(modes) && modes.includes('made_to_order') && availability === 'made_to_order';
         const stock = product.stockQuantity !== undefined ? product.stockQuantity : product.stock_quantity;
         return api.isPublished(product) && value !== null && value !== undefined && value !== '' &&
             Number.isFinite(Number(value)) && Number(value) >= 0 &&
-            !(product.requiresQuote === true || product.requires_quote === true) && availability !== 'out_of_stock' &&
-            !(stock !== null && stock !== undefined && Number(stock) < 1);
+            !(product.requiresQuote === true || product.requires_quote === true) &&
+            (madeToOrder || (availability !== 'out_of_stock' && !(stock !== null && stock !== undefined && Number(stock) < 1)));
     }
 
     function productImage(product) {

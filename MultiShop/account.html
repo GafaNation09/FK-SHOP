@@ -57,6 +57,17 @@
                     <div class="kcbf-account-feature-note"><i class="fas fa-heart" aria-hidden="true"></i><span>Thoughtful crochet, made with care by Knit&amp;Crochet by Faith.</span></div>
                 </div>
             </aside>
+            <aside class="kcbf-account-nav" data-account-navigation hidden aria-label="Customer account sections">
+                <p class="kcbf-account-nav-title">Manage your account</p>
+                <nav role="tablist" aria-orientation="vertical" aria-label="My account">
+                    <button class="kcbf-account-nav-link active" type="button" role="tab" data-account-section="personal" aria-controls="account-panel-personal" aria-selected="true"><i class="far fa-user" aria-hidden="true"></i><span>Personal Information</span></button>
+                    <button class="kcbf-account-nav-link" type="button" role="tab" data-account-section="orders" aria-controls="account-panel-orders" aria-selected="false"><i class="fas fa-box-open" aria-hidden="true"></i><span>My Orders</span></button>
+                    <button class="kcbf-account-nav-link" type="button" role="tab" data-account-section="address" aria-controls="account-panel-address" aria-selected="false"><i class="fas fa-map-marker-alt" aria-hidden="true"></i><span>Manage Address</span></button>
+                    <button class="kcbf-account-nav-link" type="button" role="tab" data-account-section="payment" aria-controls="account-panel-payment" aria-selected="false"><i class="far fa-credit-card" aria-hidden="true"></i><span>Payment Information</span></button>
+                    <button class="kcbf-account-nav-link" type="button" role="tab" data-account-section="password" aria-controls="account-panel-password" aria-selected="false"><i class="fas fa-lock" aria-hidden="true"></i><span>Password Management</span></button>
+                    <button class="kcbf-account-nav-link kcbf-account-logout" type="button" data-auth-signout><i class="fas fa-sign-out-alt" aria-hidden="true"></i><span>Log out</span></button>
+                </nav>
+            </aside>
             <div class="kcbf-account-content">
                 <div class="kcbf-account-heading mb-4">
                     <p class="text-primary text-uppercase font-weight-bold mb-2">Knit&amp;Crochet by Faith</p>
@@ -65,7 +76,7 @@
                     <p class="text-muted mb-0" data-auth-session-copy hidden>You are signed in. Continue shopping below, or sign out to switch accounts.</p>
                 </div>
                 <div class="alert alert-info" data-auth-status role="status" aria-live="polite" hidden></div>
-                <div class="card kcbf-auth-card shadow-sm" data-auth-guest hidden>
+                <div class="card kcbf-auth-card shadow-sm" id="guest-auth" data-auth-guest hidden>
                     <div class="card-header bg-white pb-0 border-0">
                         <ul class="nav nav-tabs card-header-tabs" role="tablist" aria-label="Account actions" data-auth-tabs>
                             <li class="nav-item"><button class="nav-link active" type="button" data-auth-mode="signin" aria-selected="true">Sign in</button></li>
@@ -119,10 +130,10 @@
                 </div>
                 <section class="card kcbf-auth-card shadow-sm" id="profile" data-auth-session hidden>
                     <div class="card-body p-4 p-md-5">
-                        <h2 class="h4 mb-3">You are signed in</h2>
-                        <p class="text-muted">Your customer session is active. Manage your details and view your recent orders below.</p>
-                        <section class="border-top pt-4 mt-4" aria-labelledby="customer-profile-heading">
-                            <h3 class="h5" id="customer-profile-heading">Your details</h3>
+                        <h2 class="h4 mb-2">Your account</h2>
+                        <p class="text-muted mb-4">Your profile, saved delivery details and order updates are private to your account.</p>
+                        <section data-account-panel="personal" id="account-panel-personal" role="tabpanel" aria-labelledby="customer-profile-heading">
+                            <h3 class="h5" id="customer-profile-heading">Personal Information</h3>
                             <form data-customer-profile-form novalidate>
                                 <div class="form-group"><label for="customer-full-name">Full name</label><input class="form-control" id="customer-full-name" name="full_name" type="text" autocomplete="name" maxlength="160" required></div>
                                 <div class="form-group"><label for="customer-telephone">Telephone</label><input class="form-control" id="customer-telephone" name="telephone" type="tel" autocomplete="tel" maxlength="40"></div>
@@ -130,26 +141,59 @@
                                 <button class="btn btn-primary" type="submit">Save details</button>
                                 <p class="small mt-2 mb-0" data-profile-status role="status" aria-live="polite"></p>
                             </form>
+                            <section class="border-top pt-4 mt-4" aria-labelledby="customer-email-heading">
+                                <h4 class="h6" id="customer-email-heading">Change sign-in email</h4>
+                                <p class="small text-muted">Your email changes only after you complete Supabase Auth’s verification link.</p>
+                                <form data-customer-email-form novalidate>
+                                    <div class="form-group"><label for="customer-new-email">New email address</label><input class="form-control" id="customer-new-email" name="email" type="email" autocomplete="email" maxlength="320" required></div>
+                                    <button class="btn btn-outline-primary" type="submit">Request email change</button>
+                                    <p class="small mt-2 mb-0" data-email-status role="status" aria-live="polite"></p>
+                                </form>
+                            </section>
                         </section>
-                        <section class="border-top pt-4 mt-4" aria-labelledby="customer-email-heading">
-                            <h3 class="h5" id="customer-email-heading">Change sign-in email</h3>
-                            <p class="small text-muted">We’ll ask Supabase Auth to send its usual verification link. Your sign-in email changes only after verification.</p>
-                            <form data-customer-email-form novalidate>
-                                <div class="form-group"><label for="customer-new-email">New email address</label><input class="form-control" id="customer-new-email" name="email" type="email" autocomplete="email" required></div>
-                                <button class="btn btn-outline-primary" type="submit">Request email change</button>
-                                <p class="small mt-2 mb-0" data-email-status role="status" aria-live="polite"></p>
+                        <section data-account-panel="orders" id="account-panel-orders" role="tabpanel" aria-labelledby="customer-orders-heading" hidden>
+                            <h3 class="h5" id="customer-orders-heading">My Orders</h3>
+                            <p class="small text-muted">Select an order to view its items, payment record and actual progress history.</p>
+                            <div data-order-history aria-live="polite"><p class="text-muted mb-0">Loading your orders…</p></div>
+                            <button class="btn btn-outline-secondary btn-sm mt-2" type="button" data-order-load-more hidden>Load older orders</button>
+                            <div class="kcbf-order-detail mt-4" data-order-detail aria-live="polite" hidden></div>
+                        </section>
+                        <section data-account-panel="address" id="account-panel-address" role="tabpanel" aria-labelledby="customer-address-heading" hidden>
+                            <h3 class="h5" id="customer-address-heading">Manage Address</h3>
+                            <p class="small text-muted">Save one default Kenya delivery address for quicker checkout. You can edit it at any time.</p>
+                            <div class="kcbf-address-preview mb-4" data-address-preview aria-live="polite"><p class="text-muted mb-0">Loading your saved address…</p></div>
+                            <form data-customer-address-form novalidate>
+                                <div class="form-group"><label for="customer-address-recipient">Recipient name (optional)</label><input class="form-control" id="customer-address-recipient" type="text" autocomplete="name" maxlength="160" data-address-field="recipient_name"></div>
+                                <div class="form-group"><label for="customer-address-line-1">Address line 1</label><input class="form-control" id="customer-address-line-1" type="text" autocomplete="address-line1" maxlength="160" required data-address-field="address_line_1"></div>
+                                <div class="form-group"><label for="customer-address-line-2">Address line 2 (optional)</label><input class="form-control" id="customer-address-line-2" type="text" autocomplete="address-line2" maxlength="160" data-address-field="address_line_2"></div>
+                                <div class="form-row">
+                                    <div class="form-group col-md-6"><label for="customer-address-city">Town / city</label><input class="form-control" id="customer-address-city" type="text" autocomplete="address-level2" maxlength="160" required data-address-field="city"></div>
+                                    <div class="form-group col-md-6"><label for="customer-address-county">County</label><input class="form-control" id="customer-address-county" type="text" autocomplete="address-level1" maxlength="160" required data-address-field="county"></div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group col-md-6"><label for="customer-address-postal">Postal code (optional)</label><input class="form-control" id="customer-address-postal" type="text" autocomplete="postal-code" maxlength="24" data-address-field="postal_code"></div>
+                                    <div class="form-group col-md-6"><label for="customer-address-country">Country</label><select class="custom-select" id="customer-address-country" data-address-field="country" required><option value="KE" selected>Kenya</option></select></div>
+                                </div>
+                                <div class="form-group"><label for="customer-address-instructions">Delivery instructions (optional)</label><textarea class="form-control" id="customer-address-instructions" rows="3" maxlength="500" data-address-field="delivery_instructions"></textarea></div>
+                                <button class="btn btn-primary" type="submit">Save address</button>
+                                <p class="small mt-2 mb-0" data-address-status role="status" aria-live="polite"></p>
                             </form>
                         </section>
-                        <section class="border-top pt-4 mt-4" aria-labelledby="customer-orders-heading">
-                            <h3 class="h5" id="customer-orders-heading">Recent orders</h3>
-                            <p class="small text-muted">Your 50 most recent orders.</p>
-                            <div data-order-history aria-live="polite"><p class="text-muted mb-0">Loading your orders…</p></div>
+                        <section data-account-panel="payment" id="account-panel-payment" data-customer-payment role="tabpanel" aria-labelledby="customer-payment-heading" hidden>
+                            <h3 class="h5" id="customer-payment-heading">Payment Information</h3>
+                            <div class="alert alert-info" role="note">Payments are processed securely through the checkout provider. This account does not save card numbers, PINs or security codes. Where a transaction exists, its real status and M-Pesa receipt are shown in that order’s details.</div>
+                            <p class="small text-muted mb-0">To review a payment, open <button class="btn btn-link btn-sm p-0 align-baseline" type="button" data-account-section="orders">My Orders</button> and select the relevant order.</p>
                         </section>
-                        <section class="border-top pt-4 mt-4" aria-labelledby="customer-payment-heading">
-                            <h3 class="h5" id="customer-payment-heading">Payment methods</h3>
-                            <div class="alert alert-info mb-0" role="note">Secure payment-provider setup is pending. Payment methods are not available yet. Do not enter or send card numbers or security codes here; no card details are collected or stored on this page.</div>
+                        <section data-account-panel="password" id="account-panel-password" role="tabpanel" aria-labelledby="customer-password-heading" hidden>
+                            <h3 class="h5" id="customer-password-heading">Password Management</h3>
+                            <p class="small text-muted">Choose a new password for this signed-in account. Your password is managed by Supabase Auth and is never stored in readable form by the store.</p>
+                            <form data-customer-password-form novalidate>
+                                <div class="form-group"><label for="customer-new-password">New password</label><input class="form-control" id="customer-new-password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required data-password-new></div>
+                                <div class="form-group"><label for="customer-confirm-password">Confirm new password</label><input class="form-control" id="customer-confirm-password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required data-password-confirm></div>
+                                <button class="btn btn-primary" type="submit">Update password</button>
+                                <p class="small mt-2 mb-0" data-password-status role="status" aria-live="polite"></p>
+                            </form>
                         </section>
-                        <p class="small text-muted mt-4">For passwords, use your browser’s password manager and the “Forgot password” recovery workflow. This page never saves or displays your password.</p>
                         <nav class="kcbf-account-shopping-links mt-4" aria-label="Your shopping links">
                             <a class="btn btn-primary" href="https://knitcrochetbyfaith.co.ke/multishop/shop.html">Continue shopping</a>
                             <a class="btn btn-outline-primary" href="https://knitcrochetbyfaith.co.ke/multishop/cart.html">View your cart</a>

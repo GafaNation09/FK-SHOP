@@ -94,11 +94,15 @@
             const price = Number(product && (product.base_price_kes !== undefined ? product.base_price_kes : product.priceKes));
             const modes = product && (product.ordering_modes || product.orderingModes);
             const availabilityStatus = product && (product.availability_status || product.availability);
+            const madeToOrder = Array.isArray(modes) && modes.includes('made_to_order') && availabilityStatus === 'made_to_order';
+            const readyMade = Array.isArray(modes) && modes.includes('ready_made') && ['available', 'limited_stock'].includes(availabilityStatus);
+            const stock = product && (product.stock_quantity !== undefined ? product.stock_quantity : product.stockQuantity);
+            const readyMadeStockValid = stock === null || stock === undefined ||
+                (Number.isSafeInteger(Number(stock)) && Number(stock) >= quantity);
             if (!product || product.status !== 'published' || !UUID_RE.test(id) || seen.has(id)
                 || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99
                 || !Number.isSafeInteger(price) || price < 1 || price > 100000000
-                || !Array.isArray(modes) || !modes.includes('ready_made')
-                || !['available', 'limited_stock'].includes(availabilityStatus)
+                || (!madeToOrder && !readyMade) || (readyMade && !readyMadeStockValid)
                 || product.requires_quote || product.requiresQuote) return false;
             seen.add(id);
             return true;
