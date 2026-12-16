@@ -272,12 +272,12 @@
                 .eq('recipient_user_id', userId).is('read_at', null).is('deleted_at', null);
             if (badge.error) throw badge.error;
             const count = Math.max(0, Number(badge.count) || 0);
-            const badgeNode = document.querySelector('[data-admin-notification-count]');
-            if (badgeNode) {
+            const badgeNodes = document.querySelectorAll('[data-admin-notification-count]');
+            badgeNodes.forEach(function (badgeNode) {
                 badgeNode.textContent = count > 99 ? '99+' : String(count);
                 badgeNode.hidden = count === 0;
                 badgeNode.setAttribute('aria-label', count + ' unread notifications');
-            }
+            });
             const result = await client.from('user_notifications')
                 .select('id,title,message,link,created_at,delivered_at,read_at')
                 .eq('recipient_user_id', userId).is('deleted_at', null)
@@ -1945,6 +1945,44 @@
         });
     }
 
+    function openAdminNotifications(shortcut, nav, currentMembership) {
+        const authorizedRole = currentMembership && currentMembership.status === 'active'
+            && ['admin', 'super_admin'].includes(currentMembership.role);
+        if (!shortcut || shortcut.hidden || !authorizedRole || !nav || typeof nav.querySelector !== 'function') return false;
+        const notificationsTab = nav.querySelector('[data-admin-tab="notifications"]');
+        if (!notificationsTab || notificationsTab.hidden || typeof notificationsTab.click !== 'function') return false;
+        notificationsTab.click();
+        return true;
+    }
+
+    function bindAdminMobileNavigation(nav, mobileToggle, mobileBackdrop, sidebar, body, documentRef) {
+        function closeMobileNav(restoreFocus) {
+            if (!sidebar) return;
+            sidebar.classList.remove('is-open');
+            sidebar.setAttribute('aria-hidden', 'true');
+            if (mobileBackdrop) mobileBackdrop.hidden = true;
+            body.classList.remove('kcbf-admin-nav-open');
+            if (mobileToggle) mobileToggle.setAttribute('aria-expanded', 'false');
+            if (restoreFocus && mobileToggle) mobileToggle.focus();
+        }
+        if (!mobileToggle || !sidebar) return;
+        mobileToggle.addEventListener('click', function () {
+            const opening = !sidebar.classList.contains('is-open');
+            if (!opening) { closeMobileNav(true); return; }
+            sidebar.classList.add('is-open');
+            sidebar.setAttribute('aria-hidden', 'false');
+            if (mobileBackdrop) mobileBackdrop.hidden = false;
+            body.classList.add('kcbf-admin-nav-open');
+            mobileToggle.setAttribute('aria-expanded', 'true');
+            const firstAvailableTab = Array.from(nav.querySelectorAll('[data-admin-tab]')).find(function (item) { return !item.hidden; });
+            if (firstAvailableTab) firstAvailableTab.focus();
+        });
+        if (mobileBackdrop) mobileBackdrop.addEventListener('click', function () { closeMobileNav(true); });
+        documentRef.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && sidebar.classList.contains('is-open')) closeMobileNav(true);
+        });
+    }
+
     function activateTabs() {
         const nav = document.querySelector('[data-admin-nav]');
         if (!nav) return;
@@ -1958,32 +1996,11 @@
         const mobileToggle = document.querySelector('[data-admin-mobile-nav-toggle]');
         const mobileBackdrop = document.querySelector('[data-admin-mobile-nav-backdrop]');
         const sidebar = document.querySelector('#admin-navigation-panel');
-        function closeMobileNav(restoreFocus) {
-            if (!sidebar) return;
-            sidebar.classList.remove('is-open');
-            sidebar.setAttribute('aria-hidden', 'true');
-            if (mobileBackdrop) mobileBackdrop.hidden = true;
-            document.body.classList.remove('kcbf-admin-nav-open');
-            if (mobileToggle) mobileToggle.setAttribute('aria-expanded', 'false');
-            if (restoreFocus && mobileToggle) mobileToggle.focus();
-        }
-        if (mobileToggle && sidebar) {
-            mobileToggle.addEventListener('click', function () {
-                const opening = !sidebar.classList.contains('is-open');
-                if (!opening) { closeMobileNav(true); return; }
-                sidebar.classList.add('is-open');
-                sidebar.setAttribute('aria-hidden', 'false');
-                if (mobileBackdrop) mobileBackdrop.hidden = false;
-                document.body.classList.add('kcbf-admin-nav-open');
-                mobileToggle.setAttribute('aria-expanded', 'true');
-                const firstAvailableTab = Array.from(nav.querySelectorAll('[data-admin-tab]')).find(function (item) { return !item.hidden; });
-                if (firstAvailableTab) firstAvailableTab.focus();
-            });
-            if (mobileBackdrop) mobileBackdrop.addEventListener('click', function () { closeMobileNav(true); });
-            document.addEventListener('keydown', function (event) {
-                if (event.key === 'Escape' && sidebar.classList.contains('is-open')) closeMobileNav(true);
-            });
-        }
+        const notificationShortcut = document.querySelector('[data-admin-notifications-open]');
+        if (notificationShortcut) notificationShortcut.addEventListener('click', function () {
+            openAdminNotifications(notificationShortcut, nav, membership);
+        });
+        bindAdminMobileNavigation(nav, mobileToggle, mobileBackdrop, sidebar, document.body, document);
         nav.querySelectorAll('[data-admin-tab]').forEach(function (button) {
             const permission = button.getAttribute('data-requires-permission');
             if (permission && !isAllowed(permission)) button.hidden = true;

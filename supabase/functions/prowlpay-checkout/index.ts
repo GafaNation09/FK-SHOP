@@ -104,6 +104,12 @@ function safeProviderReference(value: unknown): string | null {
   return candidate.length >= 1 && candidate.length <= 200 && /^[A-Za-z0-9._:-]+$/.test(candidate) ? candidate : null
 }
 
+function usableProviderReference(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const candidate = value.trim()
+  return candidate.length >= 1 && candidate.length <= 200 && /^[A-Za-z0-9._:-]+$/.test(candidate) ? candidate : null
+}
+
 function logProviderDiagnostic(level: 'info' | 'warn', details: Record<string, unknown>): void {
   const entry = {
     event: details.event === 'prowlpay_checkout_provider_rejection' ? details.event : 'prowlpay_checkout_provider_result',
@@ -393,7 +399,9 @@ Deno.serve(async (request: Request) => {
     providerHttpStatus = response.status
     const payload = await response.json().catch(() => ({}))
     const data = payload?.data || {}
-    providerReference = safeProviderReference(data.provider_reference || payload?.provider_reference)
+    const rawProviderReference = data.provider_reference || payload?.provider_reference
+    const acceptedProviderReference = usableProviderReference(rawProviderReference)
+    providerReference = safeProviderReference(rawProviderReference)
     logProviderDiagnostic(response.status >= 400 && response.status < 500 ? 'warn' : 'info', {
       event: response.status >= 400 && response.status < 500 ? 'prowlpay_checkout_provider_rejection' : 'prowlpay_checkout_provider_result',
       order_reference: checkout.order_reference,
@@ -407,11 +415,11 @@ Deno.serve(async (request: Request) => {
       provider_reference: providerReference
     })
     providerDiagnosticLogged = true
-    if (response.ok && payload?.success === true && typeof data.provider_reference === 'string' && data.provider_reference.length <= 200) {
-      const { error: recordError } = await admin.rpc('record_prowlpay_initiation', { p_transaction_id: checkout.transaction_id, p_provider_reference: data.provider_reference, p_result: 'accepted' })
+    if (response.ok && payload?.success === true && acceptedProviderReference) {
+      const { error: recordError } = await admin.rpc('record_prowlpay_initiation', { p_transaction_id: checkout.transaction_id, p_provider_reference: acceptedProviderReference, p_result: 'accepted' })
       if (recordError) throw recordError
       baseResult.payment_status = 'requires_action'
-      baseResult.provider_reference = data.provider_reference
+      baseResult.provider_reference = acceptedProviderReference
       return json(200, { order: baseResult, message: 'Payment prompt requested. Confirm on your phone; order status changes only after provider confirmation.' }, origin)
     }
     if (response.status >= 400 && response.status < 500) {

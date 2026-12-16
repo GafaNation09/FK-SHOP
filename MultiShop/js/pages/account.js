@@ -14,6 +14,7 @@
     const guestCopy = document.querySelector('[data-auth-guest-copy]');
     const sessionCopy = document.querySelector('[data-auth-session-copy]');
     const statusBox = document.querySelector('[data-auth-status]');
+    const signoutButtons = Array.from(document.querySelectorAll('[data-auth-signout]'));
     const signoutButton = document.querySelector('[data-auth-signout]');
     const googleAuth = document.querySelector('[data-google-auth]');
     const googleButton = document.querySelector('[data-google-signin]');
@@ -75,7 +76,8 @@
         if (guestCopy) guestCopy.hidden = Boolean(signedIn);
         if (sessionCopy) sessionCopy.hidden = !showSession;
         if (modeTabs) modeTabs.hidden = Boolean(inRecoveryFlow);
-        if (signoutButton) signoutButton.hidden = !showSession;
+        signoutButtons.forEach(function (button) { button.hidden = !showSession; });
+        if (showSession && statusBox) showStatus('', '');
     }
 
     function accountUrl(query) {
@@ -178,7 +180,6 @@
             return true;
         }
 
-        showStatus('You are signed in. Continue shopping below, or sign out to switch accounts.', 'success');
         return false;
     }
 
@@ -402,21 +403,23 @@
         }
     });
 
-    signoutButton?.addEventListener('click', async function () {
-        if (!supabase) return;
-        signoutButton.disabled = true;
-        try {
-            const { error } = await supabase.auth.signOut();
-            if (error) throw error;
-            recoveryActive = false;
-            redirecting = false;
-            setSignedIn(false, false);
-            setMode('signin');
-            showStatus('You are signed out.', 'success');
-        } catch (error) {
-            showStatus(explainError(error), 'error');
-        } finally {
-            signoutButton.disabled = false;
-        }
+    signoutButtons.forEach(function (button) {
+        button.addEventListener('click', async function () {
+            if (!supabase) return;
+            button.disabled = true;
+            try {
+                const { error } = await supabase.auth.signOut();
+                if (error) throw error;
+                recoveryActive = false;
+                redirecting = false;
+                setSignedIn(false, false);
+                setMode('signin');
+                showStatus('You are signed out.', 'success');
+            } catch (error) {
+                showStatus(explainError(error), 'error');
+            } finally {
+                button.disabled = false;
+            }
+        });
     });
 }(window, document));

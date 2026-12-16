@@ -17,7 +17,15 @@ assert.equal(constantTimeEqual(new Uint8Array([1]), new Uint8Array([1, 0])), fal
 const source = await readFile(new URL('../supabase/functions/prowlpay-webhook/index.ts', import.meta.url), 'utf8');
 assert.ok(source.indexOf('signatureFor(raw, signingSecret)') < source.indexOf("JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw))"), 'signature must be checked against raw bytes before parsing');
 assert.match(source, /!constantTimeEqual\(supplied, expected\)[\s\S]*?return json\(401/, 'invalid signature must receive HTTP 401');
-assert.match(source, /Number\.isSafeInteger\(amount\)[\s\S]*?currency !== 'KES'/, 'event amounts and KES currency must be validated');
+assert.match(source, /const amountValid = Number\.isSafeInteger\(amount\) && amount >= 1[\s\S]*?const currencyValid = currency === 'KES'/, 'event amounts and KES currency must be validated');
 assert.match(source, /record_prowlpay_event/, 'webhook must use the existing idempotent payment transition RPC');
 assert.doesNotMatch(source, /\.from\('orders'\)\.update\(\{\s*payment_status/, 'webhook must not bypass the existing payment state machine');
+assert.match(source, /reason: 'required_fields_invalid'[\s\S]*?supported_event_type:[\s\S]*?has_provider_transaction_id:[\s\S]*?amount_valid:/, 'HTTP 400 event rejections must record which required field categories were absent or invalid');
+assert.match(source, /reason: 'record_event_rpc_failed'[\s\S]*?database_code:/, 'database reconciliation failures must be distinguishable from invalid provider payloads');
+const diagnosticStart = source.indexOf('function logWebhookValidationFailure(');
+const diagnosticEnd = source.indexOf('\n\nDeno.serve', diagnosticStart);
+const diagnosticHelper = source.slice(diagnosticStart, diagnosticEnd);
+assert.ok(diagnosticStart >= 0 && diagnosticEnd > diagnosticStart);
+assert.doesNotMatch(diagnosticHelper, /\b(?:rawBody|requestBody|payload|phoneNumber|providerReference|merchantReference|mpesaReceipt)\b/i, 'webhook diagnostics must not include raw request values, phone numbers, or payment references');
+assert.doesNotMatch(diagnosticHelper, /(?<![\w])(?:raw|payload|phone|provider_reference|merchant_reference|mpesa_receipt|event_id)\s*:/i, 'webhook diagnostics must not log sensitive fields');
 console.log('PASS: webhook raw-body HMAC valid/invalid signatures, wrong secret, modified body, amount/currency guards and existing transition RPC');

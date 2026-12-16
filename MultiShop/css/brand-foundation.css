@@ -1697,26 +1697,23 @@ body.kcbf-account--signed-in .kcbf-account-layout {
 }
 
 
-/* Account dashboard refinement: wide working area with a true mobile section menu. */
+/* Signed-in account dashboard: dedicated navigation rail and full-width working content. */
 body.kcbf-account--signed-in .kcbf-account-layout {
-    grid-template-columns: minmax(245px, 0.3fr) minmax(0, 0.7fr);
-    grid-template-areas: "feature content" "nav content";
-    grid-template-rows: minmax(250px, auto) minmax(0, 1fr);
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+    grid-template-areas: "nav content";
+    grid-template-rows: minmax(0, 1fr);
     max-width: 1480px;
     min-height: 0;
     align-items: stretch;
 }
 
 body.kcbf-account--signed-in .kcbf-account-layout > .kcbf-account-feature {
-    grid-area: feature;
-    min-height: 250px;
-    height: 100%;
-    align-self: stretch;
+    display: none;
 }
 
 body.kcbf-account--signed-in .kcbf-account-layout > .kcbf-account-nav {
     grid-area: nav;
-    min-height: 100%;
+    min-height: 0;
     border-right: 1px solid var(--kcbf-border);
     border-bottom: 0;
 }
@@ -1724,12 +1721,43 @@ body.kcbf-account--signed-in .kcbf-account-layout > .kcbf-account-nav {
 body.kcbf-account--signed-in .kcbf-account-layout > .kcbf-account-content {
     grid-area: content;
     min-width: 0;
-    grid-row: 1 / span 2;
-    padding: clamp(1.5rem, 3.2vw, 3.25rem);
+    grid-row: auto;
+    padding: clamp(1.5rem, 3vw, 2.75rem);
 }
 
-.kcbf-account-feature-image {
-    object-position: center 46%;
+body.kcbf-account--signed-in .kcbf-account-heading {
+    display: flex;
+    max-width: none;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.kcbf-account-heading-copy {
+    min-width: 0;
+    flex: 1 1 16rem;
+}
+
+.kcbf-account-notification-shortcut {
+    display: inline-flex;
+    min-height: 44px;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.55rem;
+    white-space: nowrap;
+}
+
+.kcbf-account-notification-shortcut[hidden] {
+    display: none !important;
+}
+
+.kcbf-account-notification-shortcut [data-account-notification-count]:not([hidden]) {
+    display: inline-flex;
+    min-width: 1.35rem;
+    min-height: 1.35rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
 }
 
 .kcbf-account-feature--image-fallback {
@@ -1752,17 +1780,18 @@ body.kcbf-account--signed-in .kcbf-account-layout > .kcbf-account-content {
 .kcbf-account-content textarea.form-control { min-height: 96px; }
 .kcbf-account-content section[role="tabpanel"] { min-width: 0; }
 
+@media (min-width: 768px) and (max-width: 991.98px) {
+    body.kcbf-account--signed-in .kcbf-account-layout { grid-template-columns: minmax(220px, 240px) minmax(0, 1fr); }
+    body.kcbf-account--signed-in .kcbf-account-heading { flex-wrap: wrap; }
+    body.kcbf-account--signed-in .kcbf-account-heading-copy { flex-basis: 100%; }
+    .kcbf-account-nav-link { gap: 0.55rem; font-size: 0.88rem; }
+}
+
 @media (max-width: 767.98px) {
     body.kcbf-account--signed-in .kcbf-account-layout {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "feature" "nav" "content";
-        grid-template-rows: auto auto auto;
-    }
-
-    body.kcbf-account--signed-in .kcbf-account-layout > .kcbf-account-feature {
-        grid-area: feature;
-        min-height: 220px;
-        max-height: 280px;
+        grid-template-areas: "nav" "content";
+        grid-template-rows: auto auto;
     }
 
     body.kcbf-account--signed-in .kcbf-account-layout > .kcbf-account-nav {
@@ -1777,6 +1806,11 @@ body.kcbf-account--signed-in .kcbf-account-layout > .kcbf-account-content {
         grid-area: content;
         grid-row: auto;
         padding: 1rem;
+    }
+
+    body.kcbf-account--signed-in .kcbf-account-heading {
+        align-items: flex-start;
+        flex-wrap: wrap;
     }
 
     .kcbf-account-nav-heading { margin-bottom: 0; }
@@ -1807,13 +1841,13 @@ body.kcbf-account--signed-in .kcbf-account-layout > .kcbf-account-content {
 
     .kcbf-account-menu-icon { display: inline-grid; width: 1.15rem; gap: 3px; }
     .kcbf-account-menu-icon span { display: block; width: 100%; height: 2px; background: currentColor; border-radius: 2px; }
-    .kcbf-account-nav-list { display: none; padding-top: 0.8rem; }
+    .kcbf-account-nav .kcbf-account-nav-list { display: none; padding-top: 0.8rem; }
     .kcbf-account-nav.is-open .kcbf-account-nav-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem; }
     .kcbf-account-nav-link { min-height: 46px; align-items: center; padding: 0.65rem; font-size: 0.9rem; }
     .kcbf-account-nav-link.kcbf-account-logout { margin-top: 0; }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 480px) {
     .kcbf-account-feature-copy { padding: 1.15rem 1.25rem; }
     .kcbf-account-feature h2 { font-size: 1.55rem; }
     .kcbf-account-nav.is-open .kcbf-account-nav-list { grid-template-columns: minmax(0, 1fr); }

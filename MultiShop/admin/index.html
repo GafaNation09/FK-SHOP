@@ -52,7 +52,13 @@
         <div class="alert alert-info kcbf-admin-status" data-admin-status role="status" aria-live="polite">Loading account…</div>
 
         <section data-admin-shell hidden>
-            <button class="btn btn-outline-dark kcbf-admin-mobile-menu" type="button" data-admin-mobile-nav-toggle aria-controls="admin-navigation-panel" aria-expanded="false"><i class="fas fa-bars mr-2" aria-hidden="true"></i>Admin sections</button>
+            <div class="kcbf-admin-mobile-toolbar">
+                <button class="btn btn-outline-dark kcbf-admin-mobile-menu" type="button" data-admin-mobile-nav-toggle aria-controls="admin-navigation-panel" aria-expanded="false"><i class="fas fa-bars mr-2" aria-hidden="true"></i>Admin sections</button>
+                <button class="btn btn-outline-primary kcbf-admin-notification-shortcut" type="button" data-admin-notifications-open data-requires-role="store-admin" aria-label="Open administrator notifications" hidden>
+                    <i class="far fa-bell" aria-hidden="true"></i><span>Notifications</span>
+                    <span class="badge badge-primary" data-admin-notification-count hidden>0</span>
+                </button>
+            </div>
             <button class="kcbf-admin-nav-backdrop" type="button" data-admin-mobile-nav-backdrop aria-label="Close administrator navigation" hidden></button>
             <div class="kcbf-admin-shell">
                 <aside class="kcbf-admin-sidebar" id="admin-navigation-panel" aria-label="Administration sections">

@@ -77,10 +77,16 @@
             </aside>
             <div class="kcbf-account-content">
                 <div class="kcbf-account-heading mb-4">
-                    <p class="text-primary text-uppercase font-weight-bold mb-2">Knit&amp;Crochet by Faith</p>
-                    <h1 class="h2 mb-2">Your account</h1>
-                    <p class="text-muted mb-0" data-auth-guest-copy>Sign in, create your customer account or reset your password. New accounts must confirm their email address.</p>
-                    <p class="text-muted mb-0" data-auth-session-copy hidden>You are signed in. Continue shopping below, or sign out to switch accounts.</p>
+                    <div class="kcbf-account-heading-copy">
+                        <p class="text-primary text-uppercase font-weight-bold mb-2">Knit&amp;Crochet by Faith</p>
+                        <h1 class="h2 mb-2">Your account</h1>
+                        <p class="text-muted mb-0" data-auth-guest-copy>Sign in, create your customer account or reset your password. New accounts must confirm their email address.</p>
+                        <p class="text-muted mb-0" data-auth-session-copy hidden>You are signed in. Continue shopping below, or sign out to switch accounts.</p>
+                    </div>
+                    <button class="btn btn-outline-primary kcbf-account-notification-shortcut" type="button" data-account-notifications-open aria-label="Open notifications" hidden>
+                        <i class="far fa-bell" aria-hidden="true"></i><span>Notifications</span>
+                        <span class="badge badge-primary" data-account-notification-count hidden>0</span>
+                    </button>
                 </div>
                 <div class="alert alert-info" data-auth-status role="status" aria-live="polite" hidden></div>
                 <div class="card kcbf-auth-card shadow-sm" id="guest-auth" data-auth-guest hidden>

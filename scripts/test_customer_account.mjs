@@ -7,6 +7,7 @@ const root = resolve(new URL('..', import.meta.url).pathname);
 const source = await readFile(resolve(root, 'MultiShop/js/pages/customer-account.js'), 'utf8');
 const accountHtml = await readFile(resolve(root, 'MultiShop/account.html'), 'utf8');
 assert.match(accountHtml, /data-account-notification-count/, 'customer inbox must show an unread count');
+assert.match(accountHtml, /data-account-notifications-open[^>]*aria-label="Open notifications"/, 'a visible customer notification shortcut must be present in the account heading');
 assert.match(accountHtml, /data-account-notifications-delete-all/, 'customer inbox must expose bulk deletion');
 assert.match(source, /\.eq\('recipient_user_id', userId\)[\s\S]*?\.is\('deleted_at', null\)/, 'notification reads must be filtered to the signed-in recipient');
 assert.match(source, /soft_delete_user_notifications', \{ p_notification_id: id \}/, 'single notification delete must use the owner-checked RPC');
@@ -28,12 +29,19 @@ function element(tag = 'div') {
     appendChild(child) { this.children.push(child); return child; },
     append(...children) { this.children.push(...children); },
     replaceChildren(...children) { this.children = children; },
-    closest(selector) { return selector === '.kcbf-account-feature' ? this.featureParent || null : null; },
+    closest(selector) {
+      if (selector === '.kcbf-account-feature') return this.featureParent || null;
+      if (selector.includes('data-notification-read') || selector.includes('data-notification-delete')) {
+        return this.hasAttribute('data-notification-read') || this.hasAttribute('data-notification-delete') ? this : null;
+      }
+      return null;
+    },
     addEventListener(name, callback) { this.listeners[name] = callback; },
     querySelectorAll() { return this.submitButtons || []; },
     querySelector(selector) { return (this.queryMap || {})[selector] || null; },
     setAttribute(name, value) { this.attributes[name] = String(value); },
     getAttribute(name) { return this.attributes[name] ?? null; },
+    hasAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name); },
     removeAttribute(name) { delete this.attributes[name]; },
     focus() { this.focused = true; },
     reportValidity() { return true; },
@@ -75,14 +83,23 @@ const newPassword = element('input');
 const confirmPassword = element('input');
 passwordForm.queryMap = { '[data-password-new]': newPassword, '[data-password-confirm]': confirmPassword };
 passwordForm.resetFields = [newPassword, confirmPassword];
-const sectionButtons = ['personal', 'orders', 'address', 'payment', 'password'].map((name) => {
+const sectionButtons = ['personal', 'orders', 'address', 'payment', 'password', 'notifications'].map((name) => {
   const button = element('button'); button.attributes['data-account-section'] = name; return button;
 });
 const accountNavigation = element('aside');
 const accountMenuToggle = element('button');
 accountMenuToggle.attributes['aria-expanded'] = 'false';
+const notificationShortcut = element('button');
+notificationShortcut.hidden = true;
+const navigationNotificationCount = element('span');
+const shortcutNotificationCount = element('span');
+const notificationCounts = [navigationNotificationCount, shortcutNotificationCount];
+const notificationList = element('div');
+const notificationStatus = element('p');
+const notificationDeleteAll = element('button');
+const notificationRefresh = element('button');
 const accountFeatureImage = element('img');
-const sectionPanels = ['personal', 'orders', 'address', 'payment', 'password'].map((name) => {
+const sectionPanels = ['personal', 'orders', 'address', 'payment', 'password', 'notifications'].map((name) => {
   const panel = element('section'); panel.attributes['data-account-panel'] = name; return panel;
 });
 const elements = new Map([
@@ -94,7 +111,11 @@ const elements = new Map([
   ['[data-password-status]', passwordStatus], ['[data-address-preview]', addressPreview],
   ['#customer-full-name', nameInput], ['#customer-telephone', telephoneInput],
   ['#customer-current-email', currentEmail], ['[data-account-navigation]', accountNavigation],
-  ['[data-account-menu-toggle]', accountMenuToggle], ['[data-account-feature-image]', accountFeatureImage]
+  ['[data-account-menu-toggle]', accountMenuToggle], ['[data-account-feature-image]', accountFeatureImage],
+  ['[data-account-notifications-open]', notificationShortcut],
+  ['[data-account-notification-list]', notificationList], ['[data-account-notifications-status]', notificationStatus],
+  ['[data-account-notifications-delete-all]', notificationDeleteAll],
+  ['[data-account-notifications-refresh]', notificationRefresh]
 ]);
 const document = {
   title: 'My Account | Knit&Crochet by Faith',
@@ -102,6 +123,7 @@ const document = {
   querySelectorAll(selector) {
     if (selector === '[data-account-section]' || selector === '[data-account-navigation] [data-account-section]') return sectionButtons;
     if (selector === '[data-account-panel]') return sectionPanels;
+    if (selector === '[data-account-notification-count]') return notificationCounts;
     return [];
   },
   listeners: {},
@@ -142,13 +164,27 @@ const queries = [];
 const authUpdates = [];
 let authStateCallback = null;
 const currentUser = { id: userId, email: 'customer@example.com', email_confirmed_at: '2026-01-01T00:00:00Z', user_metadata: { full_name: 'Customer One' } };
+const notificationIdUnread = '55555555-6666-4777-8888-999999999999';
+const notificationIdRead = '66666666-7777-4888-8999-aaaaaaaaaaaa';
+const notificationIdForeign = '77777777-8888-4999-8aaa-bbbbbbbbbbbb';
+const notificationRows = [
+  { id: notificationIdUnread, recipient_user_id: userId, notification_type: 'order_update', title: 'Order update', message: '<script>steal()</script> Your order is ready.', link: '/multishop/account.html?section=orders&order=' + ownedOrderId, delivery_status: 'delivered', delivered_at: '2026-11-15T10:05:00.000Z', read_at: null, deleted_at: null, created_at: '2026-11-15T10:05:00.000Z' },
+  { id: notificationIdRead, recipient_user_id: userId, notification_type: 'announcement', title: 'Store notice', message: 'A saved message.', link: 'https://attacker.example/collect', delivery_status: 'delivered', delivered_at: '2026-11-14T10:05:00.000Z', read_at: '2026-11-14T10:10:00.000Z', deleted_at: null, created_at: '2026-11-14T10:05:00.000Z' },
+  { id: notificationIdForeign, recipient_user_id: foreignUserId, notification_type: 'private', title: 'PRIVATE OTHER ACCOUNT', message: 'This must never be shown.', link: '/multishop/account.html', delivery_status: 'delivered', delivered_at: '2026-11-13T10:05:00.000Z', read_at: null, deleted_at: null, created_at: '2026-11-13T10:05:00.000Z' }
+];
+const notificationMutations = [];
+const notificationRpcCalls = [];
+let notificationFetchFails = false;
 
 class Query {
-  constructor(table) { this.table = table; this.filters = []; this.rangeArgs = null; queries.push(this); }
-  select(columns) { this.columns = columns; return this; }
+  constructor(table) { this.table = table; this.filters = []; this.rangeArgs = null; this.limitValue = null; this.operation = 'select'; queries.push(this); }
+  select(columns, options) { this.columns = columns; this.selectOptions = options || {}; return this; }
   eq(column, value) { this.filters.push([column, value]); return this; }
+  is(column, value) { this.filters.push([column, value]); return this; }
   order(column, options) { this.orderBy = [column, options]; return this; }
   range(start, end) { this.rangeArgs = [start, end]; return this; }
+  limit(value) { this.limitValue = value; return this; }
+  update(values) { this.operation = 'update'; this.updateValues = values; return this; }
   upsert(values, options) { writes.push({ table: this.table, values, options }); return Promise.resolve({ error: null }); }
   async maybeSingle() {
     if (this.table === 'customer_profiles') return { data: profile, error: null };
@@ -160,6 +196,19 @@ class Query {
   }
   then(resolve, reject) {
     const result = Promise.resolve().then(() => {
+      if (this.table === 'user_notifications') {
+        if (notificationFetchFails) return { data: null, count: 0, error: new Error('offline') };
+        let rows = notificationRows.filter((row) => this.filters.every(([column, value]) => row[column] === value));
+        if (this.operation === 'update') {
+          const updated = rows.map((row) => { Object.assign(row, this.updateValues); return row; });
+          notificationMutations.push({ values: this.updateValues, filters: this.filters.slice() });
+          return { data: updated, error: null };
+        }
+        if (this.selectOptions.head) return { data: null, count: rows.length, error: null };
+        if (this.orderBy && this.orderBy[0] === 'created_at') rows = rows.slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+        if (this.limitValue !== null) rows = rows.slice(0, this.limitValue);
+        return { data: rows, error: null };
+      }
       if (this.table !== 'orders') return { data: [], error: null };
       const ownerFilter = this.filters.find(([column]) => column === 'user_id');
       let rows = allOrders.filter((row) => !ownerFilter || row.user_id === ownerFilter[1]);
@@ -172,6 +221,17 @@ class Query {
 }
 const client = {
   from(table) { return new Query(table); },
+  async rpc(name, args) {
+    notificationRpcCalls.push({ name, args });
+    if (name === 'soft_delete_user_notifications') {
+      const targetId = args.p_notification_id;
+      notificationRows.forEach((row) => {
+        if (row.recipient_user_id === currentUser.id && row.deleted_at === null && (targetId === null || row.id === targetId)) row.deleted_at = new Date().toISOString();
+      });
+      return { data: null, error: null };
+    }
+    return { data: null, error: null };
+  },
   auth: {
     async getSession() { return { data: { session: { user: currentUser } }, error: null }; },
     onAuthStateChange(callback) { authStateCallback = callback; return { data: { subscription: { unsubscribe() {} } } }; },
@@ -199,6 +259,7 @@ for (let tick = 0; tick < 6; tick += 1) await new Promise((resolveTick) => setIm
 function textTree(n) { return String(n.textContent || '') + (n.children || []).map(textTree).join(''); }
 function allDescendants(n) { return [n, ...(n.children || []).flatMap(allDescendants)]; }
 function firstWithAttr(n, name, value) { return allDescendants(n).find((child) => child.attributes && child.attributes[name] === value); }
+async function flushAsyncWork() { for (let tick = 0; tick < 5; tick += 1) await new Promise((resolveTick) => setImmediate(resolveTick)); }
 
 assert.equal(currentEmail.value, 'customer@example.com');
 assert.equal(nameInput.value, 'Customer One');
@@ -206,6 +267,11 @@ assert.equal(telephoneInput.value, '0186030515');
 assert.equal(addressInputs.address_line_1.value, '1 Market Road');
 assert.equal(sectionPanels.find((panel) => panel.attributes['data-account-panel'] === 'personal').hidden, false);
 assert.equal(sectionPanels.find((panel) => panel.attributes['data-account-panel'] === 'orders').hidden, true);
+assert.equal(notificationShortcut.hidden, false, 'the customer notification shortcut must appear after sign-in');
+assert.equal(shortcutNotificationCount.hidden, false, 'the shortcut must expose an unread badge when notifications are unread');
+assert.equal(shortcutNotificationCount.textContent, '1');
+assert.equal(navigationNotificationCount.textContent, '1', 'the shortcut and account navigation badges must match');
+assert.ok(queries.filter((query) => query.table === 'user_notifications').every((query) => query.filters.some(([column, value]) => column === 'recipient_user_id' && value === userId)), 'all notification read/count queries must be recipient-scoped');
 accountMenuToggle.listeners.click();
 assert.equal(accountNavigation.classList.contains('is-open'), true, 'the account menu should open on activation');
 assert.equal(accountMenuToggle.getAttribute('aria-expanded'), 'true');
@@ -216,6 +282,49 @@ accountMenuToggle.listeners.click();
 document.listeners.keydown({ key: 'Escape' });
 assert.equal(accountNavigation.classList.contains('is-open'), false, 'Escape should close the menu');
 assert.equal(accountMenuToggle.focused, true, 'Escape should return focus to the menu button');
+
+notificationFetchFails = true;
+notificationShortcut.listeners.click();
+await flushAsyncWork();
+assert.equal(sectionPanels.find((panel) => panel.attributes['data-account-panel'] === 'notifications').hidden, false, 'the persistent bell must open the real notifications section');
+assert.equal(notificationStatus.textContent, 'Notifications could not be loaded. Refresh and try again.', 'fetch failure must be communicated clearly');
+assert.equal(shortcutNotificationCount.textContent, '1', 'a temporary load failure must preserve the last known unread count');
+notificationFetchFails = false;
+await notificationRefresh.listeners.click();
+assert.equal(notificationList.children.length, 2, 'refresh must load the persistent records for the signed-in customer');
+assert.match(textTree(notificationStatus), /Showing your latest 2 notifications/);
+assert.doesNotMatch(textTree(notificationList), /PRIVATE OTHER ACCOUNT/, 'another recipient’s notification must never render');
+const safeNotification = firstWithAttr(notificationList, 'data-notification-id', notificationIdUnread);
+assert.ok(safeNotification);
+const safeOrderLink = allDescendants(safeNotification).find((child) => child.tag === 'a');
+assert.equal(safeOrderLink.href, '/multishop/account.html?section=orders&order=' + ownedOrderId, 'related order links must stay on the first-party account route');
+assert.equal(allDescendants(notificationList).filter((child) => child.tag === 'script').length, 0, 'notification message text must not be interpreted as HTML');
+assert.match(textTree(safeNotification), /<script>steal\(\)<\/script>/, 'untrusted notification markup should remain inert text');
+assert.equal(allDescendants(notificationList).filter((child) => child.tag === 'a').length, 1, 'external or unsafe notification destinations must not be rendered as links');
+
+const markRead = firstWithAttr(notificationList, 'data-notification-read', notificationIdUnread);
+await notificationList.listeners.click({ target: markRead });
+assert.ok(notificationRows.find((row) => row.id === notificationIdUnread).read_at, 'Mark as read must persist a read timestamp');
+assert.equal(notificationMutations.length, 1);
+assert.ok(notificationMutations[0].filters.some(([column, value]) => column === 'recipient_user_id' && value === userId), 'read updates must include an explicit recipient filter');
+assert.equal(shortcutNotificationCount.hidden, true, 'reading the last unread notification must clear both badges');
+
+const deleteOne = firstWithAttr(notificationList, 'data-notification-delete', notificationIdRead);
+await notificationList.listeners.click({ target: deleteOne });
+assert.ok(notificationRows.find((row) => row.id === notificationIdRead).deleted_at, 'single delete must soft-delete the selected owned notification');
+assert.equal(notificationRows.find((row) => row.id === notificationIdForeign).deleted_at, null, 'single delete must not alter another account’s notification');
+assert.ok(notificationRpcCalls.some((call) => call.name === 'soft_delete_user_notifications' && call.args.p_notification_id === notificationIdRead));
+
+notificationDeleteAll.disabled = false;
+await notificationDeleteAll.listeners.click();
+assert.ok(notificationRows.find((row) => row.id === notificationIdUnread).deleted_at, 'Delete All must use the persistent owner-scoped deletion RPC');
+assert.equal(notificationRows.find((row) => row.id === notificationIdForeign).deleted_at, null, 'Delete All must leave every other recipient untouched');
+assert.ok(notificationRpcCalls.some((call) => call.name === 'soft_delete_user_notifications' && call.args.p_notification_id === null));
+assert.equal(notificationList.children.length, 0, 'Delete All must reload the actual empty inbox');
+assert.match(notificationStatus.textContent, /No notifications yet/);
+assert.equal(notificationDeleteAll.disabled, true, 'Delete All must disable when the inbox is empty');
+assert.ok(queries.filter((query) => query.table === 'user_notifications').every((query) => query.filters.some(([column, value]) => column === 'recipient_user_id' && value === userId)), 'notification mutations and reads must never use an unscoped list query');
+
 assert.equal(orderHistory.children.length, 25, 'the first page should show 25 of the customer’s orders');
 assert.equal(orderMore.hidden, false, 'older orders should be retrievable with pagination');
 assert.ok(queries.filter((query) => query.table === 'orders').every((query) => query.filters.some(([column, value]) => column === 'user_id' && value === userId)), 'every order query must explicitly scope to the signed-in user');
@@ -312,6 +421,9 @@ await new Promise((resolveTick) => setImmediate(resolveTick));
 assert.equal(currentEmail.value, '');
 assert.equal(nameInput.value, '');
 assert.equal(telephoneInput.value, '');
+assert.equal(notificationShortcut.hidden, true, 'the notification shortcut must hide after sign-out');
+assert.equal(shortcutNotificationCount.hidden, true, 'the unread count must clear after sign-out');
+assert.equal(notificationList.children.length, 0, 'signed-out users must not retain another account’s inbox in the DOM');
 assert.equal(addressInputs.address_line_1.value, '');
 assert.match(textTree(orderHistory), /Sign in to view your order history/);
 assert.equal(orderDetail.hidden, true);

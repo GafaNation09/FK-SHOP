@@ -10,12 +10,69 @@ const css = await readFile(resolve(root, 'MultiShop/css/auth-admin.css'), 'utf8'
 const edge = await readFile(resolve(root, 'supabase/functions/admin-management/index.ts'), 'utf8');
 const deleteMigration = await readFile(resolve(root, 'supabase/migrations/20261119185826_product_permanent_delete.sql'), 'utf8');
 assert.match(html, /data-admin-notification-list/, 'admin workspace must contain its notification centre');
+assert.match(html, /data-admin-notifications-open[^>]*data-requires-role="store-admin"/, 'the visible admin notification shortcut must remain role-gated');
+assert.equal((html.match(/data-admin-notification-count/g) || []).length, 2, 'both the persistent shortcut and navigation item must show the unread count');
+assert.match(js, /querySelectorAll\('\[data-admin-notification-count\]'\)[\s\S]*?forEach/, 'the admin unread count must stay synchronized across all visible badges');
 assert.match(html, /data-notification-send-panel[^>]*data-requires-permission="admins:manage"/, 'notification sending must preserve its permission gate');
 assert.match(js, /\.eq\('recipient_user_id', userId\)[\s\S]*?\.is\('deleted_at', null\)/, 'admin inbox reads must be scoped to the signed-in administrator');
 assert.match(js, /soft_delete_user_notifications', \{ p_notification_id: id \}/, 'admin notification deletion must use the owner-checked RPC');
 assert.match(js, /if \(!notificationRequestId\) notificationRequestId = window\.crypto\.randomUUID\(\)/, 'failed sends must retain a stable request ID for safe retries');
 assert.match(js, /if \(!isAllowed\('admins:manage'\)\) throw/, 'notification send action must verify admins:manage before invoking the trusted function');
 assert.match(js, /async function saveOrderStatus[\s\S]*?update\(\{ order_status: select\.value \}\)[\s\S]*?await refreshOrderDetails\(id\)[\s\S]*?Payment status was not changed/, 'fulfilment save must reload actual history/details without changing payment status');
+
+const openAdminNotifications = runInNewContext(extractFunction(js, 'openAdminNotifications') + '\nopenAdminNotifications');
+let notificationTabClicks = 0;
+const notificationTab = { hidden: false, click() { notificationTabClicks += 1; } };
+const navWithNotifications = { querySelector(selector) { assert.equal(selector, '[data-admin-tab="notifications"]'); return notificationTab; } };
+const visibleBell = { hidden: false };
+assert.equal(openAdminNotifications(visibleBell, navWithNotifications, { status: 'active', role: 'admin' }), true, 'an active admin can open their notification tab from the persistent shortcut');
+assert.equal(notificationTabClicks, 1);
+assert.equal(openAdminNotifications(visibleBell, navWithNotifications, { status: 'active', role: 'super_admin' }), true, 'an active super admin can open notifications');
+assert.equal(openAdminNotifications(visibleBell, navWithNotifications, { status: 'inactive', role: 'admin' }), false, 'inactive memberships cannot use the shortcut');
+assert.equal(openAdminNotifications(visibleBell, navWithNotifications, { status: 'active', role: 'customer' }), false, 'non-administrators cannot use the shortcut');
+assert.equal(openAdminNotifications({ hidden: true }, navWithNotifications, { status: 'active', role: 'admin' }), false, 'a hidden shortcut cannot navigate');
+notificationTab.hidden = true;
+assert.equal(openAdminNotifications(visibleBell, navWithNotifications, { status: 'active', role: 'admin' }), false, 'a role-hidden tab cannot be opened through the shortcut');
+assert.equal(notificationTabClicks, 2, 'denied attempts must not click or bypass the hidden role-gated tab');
+
+function fakeElement() {
+  const classes = new Set();
+  return {
+    hidden: true, attributes: {}, listeners: {}, focused: false,
+    classList: {
+      add(name) { classes.add(name); }, remove(name) { classes.delete(name); }, contains(name) { return classes.has(name); }
+    },
+    setAttribute(name, value) { this.attributes[name] = String(value); },
+    getAttribute(name) { return this.attributes[name] ?? null; },
+    addEventListener(name, callback) { this.listeners[name] = callback; },
+    focus() { this.focused = true; }
+  };
+}
+const bindAdminMobileNavigation = runInNewContext(extractFunction(js, 'bindAdminMobileNavigation') + '\nbindAdminMobileNavigation');
+const adminMenuToggle = fakeElement();
+adminMenuToggle.attributes['aria-expanded'] = 'false';
+const adminBackdrop = fakeElement();
+const adminSidebar = fakeElement();
+const adminBody = fakeElement();
+const adminDocument = { listeners: {}, addEventListener(name, callback) { this.listeners[name] = callback; } };
+const firstAdminTab = { hidden: false, focused: false, focus() { this.focused = true; } };
+const navForMobile = { querySelectorAll() { return [firstAdminTab]; } };
+bindAdminMobileNavigation(navForMobile, adminMenuToggle, adminBackdrop, adminSidebar, adminBody, adminDocument);
+adminMenuToggle.listeners.click();
+assert.equal(adminSidebar.classList.contains('is-open'), true, 'the admin hamburger must open the existing navigation drawer');
+assert.equal(adminSidebar.getAttribute('aria-hidden'), 'false');
+assert.equal(adminMenuToggle.getAttribute('aria-expanded'), 'true');
+assert.equal(adminBackdrop.hidden, false);
+assert.equal(adminBody.classList.contains('kcbf-admin-nav-open'), true);
+assert.equal(firstAdminTab.focused, true, 'opening the drawer must move focus to the first available section');
+adminDocument.listeners.keydown({ key: 'Escape' });
+assert.equal(adminSidebar.classList.contains('is-open'), false, 'Escape must close the admin drawer');
+assert.equal(adminMenuToggle.focused, true, 'Escape must return focus to the hamburger');
+assert.equal(adminBackdrop.hidden, true);
+adminMenuToggle.listeners.click();
+adminBackdrop.listeners.click();
+assert.equal(adminSidebar.classList.contains('is-open'), false, 'the visible backdrop must dismiss the admin drawer');
+assert.equal(adminMenuToggle.getAttribute('aria-expanded'), 'false');
 
 const metrics = [
   'products', 'out-of-stock', 'limited-stock', 'categories', 'customers',
