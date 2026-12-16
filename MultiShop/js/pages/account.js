@@ -18,11 +18,23 @@
     const signoutButton = document.querySelector('[data-auth-signout]');
     const googleAuth = document.querySelector('[data-google-auth]');
     const googleButton = document.querySelector('[data-google-signin]');
+    const googleButtonLabel = document.querySelector('[data-google-button-label]');
+    const googleStatus = document.querySelector('[data-google-status]');
+    const shoppingCancelLink = document.querySelector('[data-auth-shopping-cancel]');
+    const SHOPPING_INTENT_KEY = 'kcbf.pending-shopping-action.v1';
+    const profileEnsures = new Map();
     let supabase = null;
     let recoveryActive = false;
     let redirecting = false;
     let googleEnabled = false;
     let currentMode = 'signin';
+
+    const callbackPending = new URLSearchParams(window.location.search).get('oauth') === 'google';
+    if (callbackPending) {
+        if (guestCard) guestCard.hidden = true;
+        if (guestCopy) guestCopy.hidden = true;
+        showStatus('Completing Google sign-in…', 'info');
+    }
 
     passwordToggles.forEach(function (button) {
         button.addEventListener('click', function () {
@@ -81,9 +93,10 @@
     }
 
     function accountUrl(query) {
-        const url = new URL('account.html', window.location.href);
+        const url = new URL('/multishop/account.html', window.location.origin);
         url.search = query || '';
-        url.hash = '';
+        const destination = safeReturnTo();
+        if (destination) url.searchParams.set('returnTo', destination);
         return url.toString();
     }
 
@@ -107,6 +120,81 @@
         } catch (error) {
             return '';
         }
+    }
+
+    function callbackUrl() {
+        const url = new URL('/multishop/account.html', window.location.origin);
+        url.searchParams.set('oauth', 'google');
+        const destination = safeReturnTo();
+        if (destination) url.searchParams.set('returnTo', destination);
+        return url.toString();
+    }
+
+    function clearPendingShoppingAction() {
+        try { window.sessionStorage.removeItem(SHOPPING_INTENT_KEY); } catch (_) { /* Optional one-tab shopping state. */ }
+    }
+
+    function cleanOAuthParameters() {
+        if (!window.history || typeof window.history.replaceState !== 'function') return;
+        try {
+            const url = new URL(window.location.href);
+            ['oauth', 'error', 'error_code', 'error_description'].forEach(function (name) { url.searchParams.delete(name); });
+            window.history.replaceState({}, document.title || '', url.toString());
+        } catch (_) { /* Leave the callback URL unchanged when it cannot be normalized safely. */ }
+    }
+
+    function metadataName(user) {
+        const metadata = user && user.user_metadata && typeof user.user_metadata === 'object' ? user.user_metadata : {};
+        const identities = Array.isArray(user && user.identities) ? user.identities : [];
+        const google = identities.find(function (identity) { return identity && identity.provider === 'google'; });
+        const provider = google && google.identity_data && typeof google.identity_data === 'object' ? google.identity_data : {};
+        const full = metadata.full_name || metadata.name || provider.full_name || provider.name;
+        const parts = [metadata.given_name || provider.given_name, metadata.family_name || provider.family_name].filter(Boolean);
+        return String(full || parts.join(' ') || '').trim().slice(0, 160);
+    }
+
+    async function readCustomerProfile(userId) {
+        const result = await supabase.from('customer_profiles').select('user_id,full_name,email').eq('user_id', userId).maybeSingle();
+        if (result.error) throw result.error;
+        return result.data || null;
+    }
+
+    function ensureCustomerProfile(user) {
+        if (!supabase || !user || !user.id) return Promise.resolve(null);
+        if (profileEnsures.has(user.id)) return profileEnsures.get(user.id);
+        const ensure = (async function () {
+            let profile = await readCustomerProfile(user.id);
+            if (profile) {
+                const name = metadataName(user);
+                if (!profile.full_name && name) {
+                    const updated = await supabase.from('customer_profiles').update({ full_name: name }).eq('user_id', user.id).is('full_name', null);
+                    if (updated.error) throw updated.error;
+                }
+                return profile;
+            }
+            const row = { user_id: user.id };
+            const name = metadataName(user);
+            if (name) row.full_name = name;
+            const inserted = await supabase.from('customer_profiles').insert(row);
+            if (!inserted.error) return await readCustomerProfile(user.id);
+            if (inserted.error.code !== '23505') throw inserted.error;
+            profile = await readCustomerProfile(user.id);
+            if (!profile) throw inserted.error;
+            return profile;
+        }());
+        profileEnsures.set(user.id, ensure);
+        ensure.catch(function () { profileEnsures.delete(user.id); });
+        return ensure;
+    }
+
+    api.ensureCustomerProfile = ensureCustomerProfile;
+
+    function updateShoppingCancelLink() {
+        if (!shoppingCancelLink) return;
+        const destination = safeReturnTo();
+        shoppingCancelLink.hidden = !destination;
+        if (destination) shoppingCancelLink.href = destination;
+        shoppingCancelLink.addEventListener('click', clearPendingShoppingAction, { once: true });
     }
 
     function readForm(form) {
@@ -150,14 +238,21 @@
             setSignedIn(false, false);
             return false;
         }
-        setSignedIn(true, recoveryActive);
-        if (recoveryActive || redirecting) return redirecting;
+        if (recoveryActive || redirecting) { setSignedIn(true, recoveryActive); return redirecting; }
         if (!session.user.email_confirmed_at) {
             setSignedIn(false, false);
             if (signoutButton) signoutButton.hidden = false;
             showStatus('Please confirm your email address before continuing. Check your inbox, then return and sign in.', 'info');
             return false;
         }
+
+        try { await ensureCustomerProfile(session.user); }
+        catch (_) {
+            setSignedIn(true, false);
+            showStatus('You are signed in, but your customer profile could not be prepared. Existing profile details were not overwritten; refresh and try again.', 'error');
+            return false;
+        }
+        setSignedIn(true, false);
 
         let isAdmin = false;
         try {
@@ -229,6 +324,7 @@
         setMode(currentMode);
 
         const query = new URLSearchParams(window.location.search);
+        updateShoppingCancelLink();
         if (query.get('mode') === 'signup' || query.get('mode') === 'recovery') setMode(query.get('mode'));
         if (query.get('signedOut') === '1') {
             const signoutResult = await supabase.auth.signOut();
@@ -253,6 +349,7 @@
         const session = sessionData && sessionData.session;
 
         if (!session && (query.has('error') || query.has('error_description'))) {
+            if (query.get('oauth') === 'google') clearPendingShoppingAction();
             setSignedIn(false, false);
             if (query.get('flow') === 'recovery') {
                 setMode('recovery');
@@ -262,6 +359,7 @@
                 showStatus('The confirmation link is invalid or expired. Request a new confirmation email and use the latest link.', 'error');
             } else if (query.get('oauth') === 'google') {
                 showStatus('Google sign-in was canceled or could not be completed. Please try again.', 'error');
+                cleanOAuthParameters();
             } else {
                 showStatus('This authentication link is invalid or expired. Request a new link and try again.', 'error');
             }
@@ -287,6 +385,7 @@
             if (redirected) return;
             if (query.get('oauth') === 'google' && session.user.email_confirmed_at) {
                 showStatus('Google sign-in succeeded. Your account is signed in.', 'success');
+                cleanOAuthParameters();
             }
         } else {
             setSignedIn(false, false);
@@ -386,20 +485,25 @@
         }
         googleButton.disabled = true;
         googleButton.setAttribute('aria-busy', 'true');
+        if (googleButtonLabel) googleButtonLabel.textContent = 'Connecting to Google…';
+        if (googleStatus) { googleStatus.hidden = true; googleStatus.textContent = ''; }
         showStatus('', 'info');
         try {
             const { error } = await supabase.auth.signInWithOAuth({
                 provider: 'google',
                 options: {
-                    redirectTo: accountUrl('?oauth=google'),
+                    redirectTo: callbackUrl(),
                     queryParams: { prompt: 'select_account' }
                 }
             });
             if (error) throw error;
         } catch (error) {
-            showStatus('Google sign-in could not start. Please try again or use email sign-in.', 'error');
+            const message = 'Google sign-in could not start. Please try again or use email sign-in.';
+            if (googleStatus) { googleStatus.hidden = false; googleStatus.textContent = message; }
+            else showStatus(message, 'error');
             googleButton.disabled = false;
             googleButton.removeAttribute('aria-busy');
+            if (googleButtonLabel) googleButtonLabel.textContent = 'Continue with Google';
         }
     });
 

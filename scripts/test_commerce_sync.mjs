@@ -18,10 +18,12 @@ const secondProduct = {
   id: secondProductId, slug: 'green-pouch', name: 'Green pouch', status: 'published', priceKes: 2500,
   stockQuantity: 5, availability: 'available', images: []
 };
-const data = { products: [product, secondProduct] };
+const replayProductId = '44444444-4444-4444-8444-444444444444';
+const replayProduct = { id: replayProductId, slug: 'replay-product', name: 'Replay product', status: 'published', priceKes: 600, stockQuantity: 8, availability: 'available', images: [] };
+const data = { products: [product, secondProduct, replayProduct] };
 
 function makeClient(initialUserId) {
-  let sessionUser = initialUserId ? { id: initialUserId } : null;
+  let sessionUser = initialUserId ? { id: initialUserId, email_confirmed_at: '2026-01-01T00:00:00Z' } : null;
   const callbacks = [];
   function from(table) {
     assert.ok(Object.hasOwn(remote, table), 'only account cart/favourite tables should be queried');
@@ -67,7 +69,7 @@ function makeClient(initialUserId) {
       async getSession() { return { data: { session: sessionUser ? { user: sessionUser } : null }, error: null }; },
       onAuthStateChange(callback) { callbacks.push(callback); return { data: { subscription: { unsubscribe() {} } } }; },
       setSession(nextId) {
-        sessionUser = nextId ? { id: nextId } : null;
+        sessionUser = nextId ? { id: nextId, email_confirmed_at: '2026-01-01T00:00:00Z' } : null;
         callbacks.forEach((callback) => callback(nextId ? 'SIGNED_IN' : 'SIGNED_OUT', sessionUser ? { user: sessionUser } : null));
       }
     }
@@ -115,6 +117,8 @@ function makeBrowser(client, storage = new Map()) {
       setItem(key, value) { storage.set(key, String(value)); },
       removeItem(key) { storage.delete(key); }
     },
+    sessionStorage: { getItem(key) { return storage.get('session:' + key) ?? null; }, setItem(key, value) { storage.set('session:' + key, String(value)); }, removeItem(key) { storage.delete('session:' + key); } },
+    location: { href: 'https://knitcrochetbyfaith.co.ke/multishop/detail.html?product=replay-product', origin: 'https://knitcrochetbyfaith.co.ke', pathname: '/multishop/detail.html', search: '?product=replay-product', assign() {} },
     addEventListener() {}, setTimeout(callback) { callback(); return 0; }
   };
   vm.runInContext(source, vm.createContext({ window, document, Promise, JSON, Array, Number, String, Math, Set, URL, Object, Boolean, Date }));
@@ -129,10 +133,10 @@ const firstStorage = new Map([
 ]);
 const first = makeBrowser(firstClient, firstStorage);
 await settle();
-assert.equal(remote.customer_cart_items.length, 1, 'guest cart items should migrate to the signed-in customer account');
-assert.equal(remote.customer_favorites.length, 1, 'guest favourites should migrate to the signed-in customer account');
-assert.equal(first.storage.has('kcbf.cart.guest.v2'), false, 'guest cart cache should be cleared after successful account sync');
-assert.equal(first.storage.has('kcbf.wishlist.guest.v2'), false, 'guest favourites cache should be cleared after successful account sync');
+assert.equal(remote.customer_cart_items.length, 0, 'guest cart items must never migrate to a signed-in account');
+assert.equal(remote.customer_favorites.length, 0, 'guest favourites must never migrate to a signed-in account');
+assert.deepEqual(first.window.KCBF.commerce.readCart(), [], 'signed-in account must not see guest cache contents');
+assert.deepEqual(first.window.KCBF.commerce.readWishlist(), [], 'signed-in account must not see guest favourites');
 const cartButton = {
   getAttribute(name) { return name === 'data-commerce-action' ? 'cart' : secondProductId; },
   setAttribute() {}, removeAttribute() {}, querySelector() { return null; }, closest() { return null; }, isConnected: true
@@ -144,39 +148,57 @@ const favoriteButton = {
 await first.listeners.click({ target: { closest(selector) { return selector === '[data-commerce-action]' ? cartButton : null; } } });
 await first.listeners.click({ target: { closest(selector) { return selector === '[data-commerce-action]' ? favoriteButton : null; } } });
 await settle();
-assert.equal(remote.customer_cart_items.length, 2, 'signed-in cart actions must write to Supabase');
-assert.equal(remote.customer_favorites.length, 2, 'signed-in favourite actions must write to Supabase');
+assert.equal(remote.customer_cart_items.length, 1, 'signed-in cart actions must write only account-owned data to Supabase');
+assert.equal(remote.customer_favorites.length, 1, 'signed-in favourite actions must write only account-owned data to Supabase');
 assert.ok(remote.customer_cart_items.every((row) => row.user_id === userId), 'every cart row must use the authenticated owner id');
 assert.equal(remote.customer_cart_items.find((row) => row.product_id === secondProductId).quantity, 1);
 assert.ok(remote.customer_favorites.every((row) => row.user_id === userId), 'every favourite row must use the authenticated owner id');
 
 const second = makeBrowser(makeClient(userId));
 await settle();
-assert.equal(second.window.KCBF.commerce.readCart().length, 2, 'a fresh browser should load this account cart from Supabase');
-assert.equal(second.window.KCBF.commerce.readWishlist().length, 2, 'a fresh browser should load this account favourites from Supabase');
-assert.equal(second.badges.cart.textContent, '2');
-assert.equal(second.badges.wishlist.textContent, '2');
+assert.equal(second.window.KCBF.commerce.readCart().length, 1, 'a fresh browser should load this account cart from Supabase');
+assert.equal(second.window.KCBF.commerce.readWishlist().length, 1, 'a fresh browser should load this account favourites from Supabase');
+assert.equal(second.badges.cart.textContent, '1');
+assert.equal(second.badges.wishlist.textContent, '1');
 assert.ok([...second.storage.keys()].some((key) => key === 'kcbf.cart.user.' + encodeURIComponent(userId) + '.v2'));
 
 second.window.KCBF.commerce.activateUser(null);
 await settle();
-assert.deepEqual(second.window.KCBF.commerce.readCart(), [], 'sign-out must stop exposing the account cart and show only guest storage');
-assert.deepEqual(second.window.KCBF.commerce.readWishlist(), [], 'sign-out must stop exposing the account favourites and show only guest storage');
+assert.equal(second.window.KCBF.commerce.readCart().length, 0, 'sign-out must stop exposing the account cart');
+assert.equal(second.window.KCBF.commerce.readWishlist().length, 0, 'sign-out must stop exposing the account favourites');
 
-const accountSwitch = second.window.KCBF.commerce.activateUser(secondUserId);
+const accountSwitch = second.window.KCBF.commerce.activateUser({ id: secondUserId, email_confirmed_at: '2026-01-01T00:00:00Z' });
 assert.doesNotMatch(second.cartBody.innerHTML, /Blue pouch|Green pouch/, 'the prior account cart is removed from the page immediately on account switch');
 assert.doesNotMatch(second.wishlistGrid.innerHTML, /Blue pouch|Green pouch/, 'the prior account favourites are removed from the page immediately on account switch');
 await accountSwitch;
 await settle();
-assert.deepEqual(second.window.KCBF.commerce.readCart(), [], 'a different signed-in account must not see the first account cart');
-assert.deepEqual(second.window.KCBF.commerce.readWishlist(), [], 'a different signed-in account must not see the first account favourites');
+assert.equal(second.window.KCBF.commerce.readCart().length, 0, 'a different signed-in account must not see the first account cart');
+assert.equal(second.window.KCBF.commerce.readWishlist().length, 0, 'a different signed-in account must not see the first account favourites');
 
 product.status = 'draft';
-await second.window.KCBF.commerce.activateUser(userId);
+await second.window.KCBF.commerce.activateUser({ id: userId, email_confirmed_at: '2026-01-01T00:00:00Z' });
 assert.equal(second.badges.cart.textContent, '1', 'cart badge counts only the item visible on the cart page');
 assert.equal(second.badges.wishlist.textContent, '1', 'favourites badge counts only published items visible on the favourites page');
 assert.doesNotMatch(second.wishlistGrid.innerHTML, /Blue pouch/, 'unpublished products remain hidden from favourites');
-assert.equal(second.window.KCBF.commerce.readWishlist().length, 2, 'hiding an unpublished favorite does not delete the customer’s saved record');
+assert.equal(second.window.KCBF.commerce.readWishlist().length, 1, 'hiding an unpublished favorite does not delete the customer’s saved record');
 product.status = 'published';
 
-console.log('PASS: account-scoped cart/favourites sync across isolated browsers and clears from the visible state on sign-out');
+
+const replayClient = makeClient(null);
+const replayStorage = new Map();
+const replayBrowser = makeBrowser(replayClient, replayStorage);
+await settle();
+replayStorage.set('session:kcbf.pending-shopping-action.v1', JSON.stringify({
+  id: 'replay-once', action: 'cart', productId: replayProductId, quantity: 3, options: {},
+  returnTo: '/multishop/detail.html?product=replay-product'
+}));
+replayClient.auth.setSession(userId);
+await settle();
+assert.equal(replayBrowser.window.KCBF.commerce.readCart().find((item) => item.id === replayProductId).quantity, 3, 'OAuth/email return must replay the original quantity once');
+assert.equal(replayStorage.has('session:kcbf.pending-shopping-action.v1'), false, 'pending action is removed before it can be replayed again');
+replayClient.auth.setSession(userId);
+await settle();
+assert.equal(replayBrowser.window.KCBF.commerce.readCart().find((item) => item.id === replayProductId).quantity, 3, 'a repeated auth event must not add the product a second time');
+assert.equal(remote.customer_cart_items.filter((row) => row.user_id === userId && row.product_id === replayProductId).length, 1, 'replayed action persists exactly one owner/product row');
+
+console.log('PASS: account-scoped cart/favourites sync, no guest merging, exact-once quantity replay, user isolation and sign-out hiding');

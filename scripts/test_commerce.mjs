@@ -6,6 +6,8 @@ import vm from 'node:vm';
 const root = resolve(new URL('..', import.meta.url).pathname);
 const source = await readFile(resolve(root, 'MultiShop/js/pages/commerce.js'), 'utf8');
 const cartHtml = await readFile(resolve(root, 'MultiShop/cart.html'), 'utf8');
+const wishlistHtml = await readFile(resolve(root, 'MultiShop/wishlist.html'), 'utf8');
+const persistenceMigration = await readFile(resolve(root, 'supabase/migrations/20261125170000_require_confirmed_email_for_private_data.sql'), 'utf8');
 const storage = new Map();
 const cartBody = { innerHTML: '' };
 const wishlistGrid = { innerHTML: '' };
@@ -52,6 +54,8 @@ const document = {
 const window = {
   KCBF: { ready: Promise.resolve(data), backendReady: Promise.resolve(null), escapeHtml(value) { return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;'); }, safeImageUrl(value) { return /^https:\/\//.test(value) ? value : ''; }, formatKes(value) { return 'KES ' + Number(value).toLocaleString('en-KE'); } },
   localStorage: { getItem(key) { return storage.get(key) ?? null; }, setItem(key, value) { storage.set(key, value); }, removeItem(key) { storage.delete(key); } },
+  sessionStorage: { getItem(key) { return storage.get('session:' + key) ?? null; }, setItem(key, value) { storage.set('session:' + key, value); }, removeItem(key) { storage.delete('session:' + key); } },
+  location: { href: 'https://knitcrochetbyfaith.co.ke/multishop/detail.html?product=woven-bag', origin: 'https://knitcrochetbyfaith.co.ke', pathname: '/multishop/detail.html', search: '?product=woven-bag', assign() {} },
   addEventListener(name, callback) { windowListeners[name] = callback; },
   setTimeout(callback) { callback(); return 0; }
 };
@@ -62,9 +66,15 @@ assert.ok(commerce, 'shared commerce module should initialize');
 assert.equal(commerce.canAddToCart(products[0]), true);
 assert.equal(commerce.canAddToCart({ id: 'prod-free', status: 'published', priceKes: 0, stockQuantity: 1, availability: 'available' }), false, 'zero-priced items must not pass cart eligibility when the backend requires a positive price');
 assert.equal(commerce.canAddToCart(products[1]), false, 'quote-only products must not enter a priced cart');
-assert.match(cartBody.innerHTML, /Your cart is empty/);
+assert.match(cartBody.innerHTML, /Sign in to view your cart/);
+assert.equal(commerce.readCart().length, 0, 'signed-out cart access must not expose saved account records');
 
 const cartButton = { getAttribute(name) { return name === 'data-commerce-action' ? 'cart' : 'prod-1'; }, setAttribute() {}, removeAttribute() {}, closest() { return null; }, textContent: 'Add to cart', isConnected: true };
+await listeners.click({ target: { closest(selector) { return selector === '[data-commerce-action]' ? cartButton : null; } } });
+assert.equal(commerce.readCart().length, 0, 'signed-out add-to-cart attempt must not create a guest cart');
+assert.equal(commerce.readWishlist().length, 0, 'signed-out favourite action must not create a guest wishlist');
+assert.equal(storage.has('kcbf.cart.guest.v2'), false, 'no guest cart key is created');
+await commerce.activateUser({ id: '11111111-1111-4111-8111-111111111111', email_confirmed_at: '2026-01-01T00:00:00Z' });
 await listeners.click({ target: { closest(selector) { return selector === '[data-commerce-action]' ? cartButton : null; } } });
 assert.equal(commerce.readCart()[0].quantity, 1);
 assert.equal(cartBadge.textContent, '1');
@@ -77,14 +87,19 @@ assert.equal(total.textContent, '—', 'the product subtotal must not be represe
 assert.equal(delivery.textContent, 'Unavailable', 'an unconfigured delivery fee must not be shown as zero');
 assert.equal(checkout.disabled, true, 'checkout remains disabled until verified providers are configured');
 assert.match(cartHtml, /data-cart-checkout[^>]*>Continue to Checkout/, 'cart must expose the primary checkout action');
+assert.match(source, /Sign in to continue shopping/, 'signed-out action gate must show a branded sign-in prompt');
+assert.match(source, /data-shopping-google[\s\S]*data-shopping-email[\s\S]*data-shopping-signup[\s\S]*data-shopping-cancel/, 'prompt must offer Google, email, registration and cancel');
+assert.match(source, /sessionStorage\.removeItem\(PENDING_ACTION_KEY\)/, 'pending shopping action must be cleared before replay or after cancellation');
+assert.match(persistenceMigration, /customer_cart_items_owner_all[\s\S]*to authenticated[\s\S]*auth\.uid\(\)/, 'cart writes remain authenticated and owner-scoped by existing RLS');
+assert.match(persistenceMigration, /customer_favorites_owner_all[\s\S]*to authenticated[\s\S]*auth\.uid\(\)/, 'favourites remain authenticated and owner-scoped by existing RLS');
 assert.match(source, /new URL\('checkout\.html', window\.location\.href\)/, 'cart checkout action must navigate directly to the existing checkout page');
 assert.match(source, /value\.delivery_configured === true/, 'cart totals must rely on the backend availability response');
 products[0].availability = 'contact_for_availability';
-windowListeners.storage({ key: 'kcbf.cart.guest.v2' });
+windowListeners.storage({ key: 'kcbf.cart.user.11111111-1111-4111-8111-111111111111.v2' });
 assert.match(cartBody.innerHTML, /Contact to confirm availability/);
 assert.doesNotMatch(cartBody.innerHTML, /contact_for_availability/, 'database availability enums must not leak into the customer cart');
 products[0].availability = 'available';
-windowListeners.storage({ key: 'kcbf.cart.guest.v2' });
+windowListeners.storage({ key: 'kcbf.cart.user.11111111-1111-4111-8111-111111111111.v2' });
 
 const wishlistButton = { getAttribute(name) { return name === 'data-commerce-action' ? 'wishlist' : 'prod-1'; }, setAttribute() {}, querySelector() { return null; }, closest() { return null; } };
 await listeners.click({ target: { closest(selector) { return selector === '[data-commerce-action]' ? wishlistButton : null; } } });
@@ -106,7 +121,7 @@ assert.equal(subtotal.textContent, 'KES 1,250', 'minus control must immediately 
 await listeners.click({ target: { closest(selector) { return selector === '[data-commerce-action]' ? cartButton : null; } } });
 assert.equal(commerce.readCart()[0].quantity, 2, 'the cart can contain the then-current available stock');
 products[0].stockQuantity = 1;
-windowListeners.storage({ key: 'kcbf.cart.guest.v2' });
+windowListeners.storage({ key: 'kcbf.cart.user.11111111-1111-4111-8111-111111111111.v2' });
 assert.equal(commerce.readCart()[0].quantity, 1, 'a saved quantity is normalized after stock falls');
 assert.equal(subtotal.textContent, 'KES 1,250', 'row and aggregate totals use the same stock-capped quantity');
 assert.match(cartBody.innerHTML, /max="1" value="1"/, 'the row quantity control reflects reduced stock');
@@ -116,8 +131,8 @@ listeners.click({ target: { closest(selector) { return selector === '[data-comme
 assert.deepEqual(commerce.readCart(), []);
 assert.match(cartBody.innerHTML, /Your cart is empty/);
 
-storage.set('kcbf.cart.guest.v2', JSON.stringify([{ id: 'prod-zero', quantity: 2 }]));
-windowListeners.storage({ key: 'kcbf.cart.guest.v2' });
+storage.set('kcbf.cart.user.11111111-1111-4111-8111-111111111111.v2', JSON.stringify([{ id: 'prod-zero', quantity: 2 }]));
+windowListeners.storage({ key: 'kcbf.cart.user.11111111-1111-4111-8111-111111111111.v2' });
 assert.match(cartBody.innerHTML, /0 available/, 'zero-stock products remain visible with a non-purchasable state');
 assert.match(cartBody.innerHTML, /Out of stock/);
 assert.equal(subtotal.textContent, 'KES 0', 'zero-stock items are excluded from the product subtotal');
@@ -134,4 +149,4 @@ assert.match(cartBody.innerHTML, /max="99" value="1"/, 'made-to-order quantity m
 assert.equal(checkout.disabled, true, 'made-to-order checkout still requires configured delivery and payment');
 assert.equal(commerce.canAddToCart(products[2]), false, 'out-of-stock ready-made item remains blocked');
 
-console.log('PASS: cart persistence, ready-made stock protection, made-to-order cart eligibility, subtotal consistency, pending final total and checkout guard');
+console.log('PASS: account-required cart/favourites, no guest writes, ready-made stock protection, subtotal consistency and checkout guard');

@@ -27,7 +27,7 @@ function createElement(attributes = {}) {
     };
 }
 
-async function loadAccount({ session = null, membership = null, membershipError = null, loginSession = null, search = '', googleEnabled = false, signUpError = null, recoveryError = null } = {}) {
+async function loadAccount({ session = null, membership = null, membershipError = null, loginSession = null, search = '', googleEnabled = false, signUpError = null, recoveryError = null, initialProfiles = [] } = {}) {
     const forms = Object.fromEntries(['signin', 'signup', 'recovery', 'update-password'].map((kind) => {
         const submitButton = createElement();
         const form = createElement({ 'data-auth-form': kind });
@@ -65,6 +65,7 @@ async function loadAccount({ session = null, membership = null, membershipError 
         assign(value) { redirects.push(['assign', value]); }
     };
     const authCallbacks = [];
+    const profiles = new Map(initialProfiles.map((profile) => [profile.user_id, { ...profile }]));
     const signUpCalls = [];
     const recoveryCalls = [];
     const client = {
@@ -78,11 +79,32 @@ async function loadAccount({ session = null, membership = null, membershipError 
             async updateUser() { return { error: null }; },
             async signOut() { return { error: null }; }
         },
-        from() {
+        from(table) {
             const query = {
-                select() { return query; },
-                eq() { return query; },
-                async maybeSingle() { return { data: membership, error: membershipError }; }
+                operation: 'select', filters: {}, row: null, values: null,
+                select() { this.operation = 'select'; return this; },
+                insert(row) { this.operation = 'insert'; this.row = row; return this; },
+                update(values) { this.operation = 'update'; this.values = values; return this; },
+                eq(column, value) { this.filters[column] = value; return this; },
+                is(column, value) { this.filters[column] = value; return this; },
+                async maybeSingle() {
+                    if (table === 'customer_profiles') return { data: profiles.get(this.filters.user_id) || null, error: null };
+                    return { data: membership, error: membershipError };
+                },
+                then(resolve, reject) {
+                    try {
+                        if (table === 'customer_profiles' && this.operation === 'insert') {
+                            if (profiles.has(this.row.user_id)) return Promise.resolve({ error: { code: '23505' } }).then(resolve, reject);
+                            const authUser = (session && session.user) || (loginSession && loginSession.user) || {};
+                            profiles.set(this.row.user_id, { ...this.row, ...(authUser.email ? { email: authUser.email } : {}) });
+                        }
+                        if (table === 'customer_profiles' && this.operation === 'update') {
+                            const profile = profiles.get(this.filters.user_id);
+                            if (profile && (this.filters.full_name === undefined || profile.full_name === this.filters.full_name)) Object.assign(profile, this.values);
+                        }
+                        return Promise.resolve({ error: null, data: null }).then(resolve, reject);
+                    } catch (error) { return Promise.reject(error).then(resolve, reject); }
+                }
             };
             return query;
         }
@@ -107,6 +129,7 @@ async function loadAccount({ session = null, membership = null, membershipError 
             if (selector === '[data-auth-form]') return Object.values(forms);
             if (selector === '[data-auth-panel]') return panels;
             if (selector === '[data-auth-mode]') return modeButtons;
+            if (selector === '[data-auth-signout]') return [signout];
             return [];
         }
     };
@@ -129,7 +152,7 @@ async function loadAccount({ session = null, membership = null, membershipError 
     vm.runInContext(source, context, { filename: 'account.js' });
     await client.auth.getSession();
     await new Promise((resolveTick) => setImmediate(resolveTick));
-    return { forms, panels, passwordFields, passwordToggles, guestCard, sessionCard, guestCopy, sessionCopy, modeTabs, status, signout, googleAuth, googleButton, redirects, oauthCalls, signUpCalls, recoveryCalls, authCallbacks, location };
+    return { forms, panels, passwordFields, passwordToggles, guestCard, sessionCard, guestCopy, sessionCopy, modeTabs, status, signout, googleAuth, googleButton, redirects, oauthCalls, signUpCalls, recoveryCalls, authCallbacks, location, profiles, api: window.KCBF };
 }
 
 assert.equal((accountHtml.match(/type="password"/g) || []).length, 7, 'auth forms and signed-in password management retain password inputs');
@@ -201,12 +224,24 @@ assert.equal(recoveryRedirect.recoveryCalls[0].options.redirectTo, 'https://knit
 assert.doesNotMatch(recoveryRedirect.recoveryCalls[0].options.redirectTo, /localhost|127\.0\.0\.1/);
 assert.match(recoveryRedirect.status.textContent, /does not confirm email delivery/i, 'accepted recovery must not be reported as proven delivery');
 
-const googleGuest = await loadAccount({ googleEnabled: true });
+const googleGuest = await loadAccount({ googleEnabled: true, search: '?returnTo=%2Fmultishop%2Fdetail.html%3Fproduct%3Dwoven-bag' });
 assert.equal(googleGuest.googleAuth.hidden, false, 'Google OAuth is offered when the provider is enabled');
 await googleGuest.googleButton.listeners.click();
 assert.equal(googleGuest.oauthCalls[0].provider, 'google');
-assert.equal(googleGuest.oauthCalls[0].options.redirectTo, 'https://knitcrochetbyfaith.co.ke/multishop/account.html?oauth=google');
+const googleCallback = new URL(googleGuest.oauthCalls[0].options.redirectTo);
+assert.equal(googleCallback.origin + googleCallback.pathname, 'https://knitcrochetbyfaith.co.ke/multishop/account.html');
+assert.equal(googleCallback.searchParams.get('oauth'), 'google');
+assert.equal(googleCallback.searchParams.get('returnTo'), 'https://knitcrochetbyfaith.co.ke/multishop/detail.html?product=woven-bag', 'OAuth must preserve only the validated same-origin product destination');
 assert.equal(googleGuest.oauthCalls[0].options.queryParams.prompt, 'select_account');
+
+const unsafeReturn = await loadAccount({ googleEnabled: true, search: '?returnTo=https%3A%2F%2Fevil.example%2Fsteal' });
+await unsafeReturn.googleButton.listeners.click();
+assert.equal(new URL(unsafeReturn.oauthCalls[0].options.redirectTo).searchParams.has('returnTo'), false, 'OAuth must discard external return URLs');
+
+const backendSource = await readFile(resolve(root, 'MultiShop/js/backend.js'), 'utf8');
+assert.match(backendSource, /persistSession:\s*true/);
+assert.match(backendSource, /autoRefreshToken:\s*true/);
+assert.match(backendSource, /detectSessionInUrl:\s*true/);
 
 const oauthFailure = await loadAccount({ search: '?oauth=google&error=access_denied&error_description=cancelled' });
 assert.match(oauthFailure.status.textContent, /Google sign-in was canceled or could not be completed/);
@@ -220,8 +255,18 @@ assert.match(recoveryLinkFailure.status.textContent, /recovery link is invalid o
 assert.doesNotMatch(recoveryLinkFailure.status.textContent, /Google sign-in/);
 assert.equal(recoveryLinkFailure.panels.find((panel) => panel.getAttribute('data-auth-panel') === 'recovery').hidden, false, 'a failed recovery link must return to recovery mode');
 
-const oauthSuccess = await loadAccount({ session: customerSession, search: '?oauth=google' });
+const googleCustomerSession = { user: { id: 'google-customer', email: 'google@example.test', email_confirmed_at: '2026-01-01T00:00:00Z', user_metadata: { full_name: 'Google Customer', avatar_url: 'https://images.example/avatar.png' }, identities: [{ provider: 'google', identity_data: { name: 'Google Customer' } }] } };
+const oauthSuccess = await loadAccount({ session: googleCustomerSession, search: '?oauth=google' });
 assert.match(oauthSuccess.status.textContent, /Google sign-in succeeded/);
+assert.equal(oauthSuccess.location.search, '', 'successful OAuth callback parameters should be removed after processing');
+assert.equal(oauthSuccess.profiles.size, 1, 'first Google sign-in should create exactly one profile keyed to the Auth user');
+assert.equal(oauthSuccess.profiles.get('google-customer').full_name, 'Google Customer');
+assert.equal(oauthSuccess.profiles.get('google-customer').email, 'google@example.test');
+await oauthSuccess.api.ensureCustomerProfile(googleCustomerSession.user);
+assert.equal(oauthSuccess.profiles.size, 1, 'repeated profile assurance must not duplicate the customer');
+const existingProfile = await loadAccount({ session: { user: { ...customerSession.user, email: 'existing@example.test', user_metadata: { full_name: 'New Provider Name' } } }, initialProfiles: [{ user_id: 'customer-1', full_name: 'Existing Customer Name', email: 'existing@example.test' }] });
+assert.equal(existingProfile.profiles.get('customer-1').full_name, 'Existing Customer Name', 'existing profile details must not be overwritten by provider metadata');
+assert.equal(existingProfile.profiles.size, 1, 'existing email/password customer must keep the single user-id profile');
 
 const customer = await loadAccount({ session: customerSession, search: '?returnTo=%2Fmultishop%2Fadmin%2F' });
 assert.equal(customer.guestCard.hidden, true, 'a signed-in customer should not see sign-in/signup tabs');
@@ -237,6 +282,7 @@ const unconfirmedAdmin = await loadAccount({ session: { user: { id: 'unconfirmed
 assert.equal(unconfirmedAdmin.redirects.length, 0, 'an unconfirmed identity must not route to the admin dashboard');
 assert.equal(unconfirmedAdmin.guestCard.hidden, false, 'an unconfirmed identity should be returned to the normal account forms');
 assert.equal(unconfirmedAdmin.signout.hidden, false, 'an unconfirmed session should still be able to sign out');
+assert.equal(unconfirmedAdmin.profiles.size, 0, 'unconfirmed accounts must not trigger profile writes through the browser fallback');
 
 const adminLogin = await loadAccount({ membership: { role: 'admin', status: 'active' }, loginSession: adminSession });
 await adminLogin.forms.signin.listeners.submit({ preventDefault() {} });

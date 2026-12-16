@@ -1,14 +1,16 @@
-/* Knit&Crochet by Faith — account-synced cart and favourites with guest-local fallback. */
+/* Knit&Crochet by Faith — account-required cart and favourites with account-scoped local cache. */
 (function (window, document) {
     'use strict';
 
     const api = window.KCBF = window.KCBF || {};
     const MAX_QUANTITY = 99;
     const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-    const GUEST_CART = 'kcbf.cart.guest.v2';
-    const GUEST_WISHLIST = 'kcbf.wishlist.guest.v2';
-    const LEGACY_CART = 'kcbf.cart.v1';
-    const LEGACY_WISHLIST = 'kcbf.wishlist.v1';
+    const PENDING_ACTION_KEY = 'kcbf.pending-shopping-action.v1';
+    const consumedActionIds = new Set();
+    let authPrompt = null;
+    let pendingAuthAction = null;
+    let promptGoogleEnabled = false;
+    let promptOpener = null;
     let activeUserId = null;
     let client = null;
     let appData = null;
@@ -28,11 +30,6 @@
         try { window.localStorage.removeItem(key); } catch (error) { /* Optional local cache. */ }
     }
 
-    function migrateLegacyGuestState() {
-        if (storageGet(GUEST_CART) === null && storageGet(LEGACY_CART) !== null) storageSet(GUEST_CART, storageGet(LEGACY_CART));
-        if (storageGet(GUEST_WISHLIST) === null && storageGet(LEGACY_WISHLIST) !== null) storageSet(GUEST_WISHLIST, storageGet(LEGACY_WISHLIST));
-    }
-
     function userKey(kind, userId) {
         const base = kind === 'cart' ? 'kcbf.cart.user.' : 'kcbf.wishlist.user.';
         return base + encodeURIComponent(userId) + '.v2';
@@ -44,8 +41,8 @@
     }
 
     function currentKeys() {
-        if (activeUserId) return { cart: userKey('cart', activeUserId), wishlist: userKey('wishlist', activeUserId) };
-        return { cart: GUEST_CART, wishlist: GUEST_WISHLIST };
+        if (!activeUserId) return null;
+        return { cart: userKey('cart', activeUserId), wishlist: userKey('wishlist', activeUserId) };
     }
 
     function readList(key) {
@@ -157,13 +154,13 @@
         return url ? '<img class="img-fluid" src="' + escape(url) + '" alt="' + escape(item.altText || item.alt_text || product.name) + '" loading="lazy">' : '';
     }
 
-    function currentCart() { return readList(currentKeys().cart); }
-    function currentWishlist() { return readList(currentKeys().wishlist); }
+    function currentCart() { const keys = currentKeys(); return keys ? readList(keys.cart) : []; }
+    function currentWishlist() { const keys = currentKeys(); return keys ? readList(keys.wishlist) : []; }
 
     function setPersistenceMessage(message, kind) {
         const base = activeUserId
-            ? 'Cart and favourites are associated with your signed-in account.'
-            : 'Guest cart and favourites are saved in this browser only. Sign in to sync across devices.';
+            ? 'Your cart and favourites are saved to your signed-in account.'
+            : 'Sign in to access your saved cart and favourites. You can browse products without an account.';
         const text = message || base;
         document.querySelectorAll('[data-commerce-persistence]').forEach(function (node) {
             node.textContent = text;
@@ -253,16 +250,13 @@
 
     function persistList(kind, items, removedId) {
         const keys = currentKeys();
+        if (!keys || !activeUserId) return;
         const key = kind === 'cart' ? keys.cart : keys.wishlist;
         const normalized = items.map(function (item) {
             return { id: item.id, quantity: item.quantity || 1, updated_at: item.updated_at || new Date().toISOString() };
         });
         writeList(key, normalized);
         updateBadges();
-        if (!activeUserId) {
-            setPersistenceMessage();
-            return;
-        }
         const ownerId = activeUserId;
         if (removedId) markDeleted(kind, removedId, ownerId);
         const task = queueRemote(ownerId, kind, function () {
@@ -272,7 +266,7 @@
     }
 
     function addToCart(product, quantity) {
-        if (!canAddToCart(product)) return false;
+        if (!activeUserId || !canAddToCart(product)) return false;
         const id = productId(product);
         const limit = cartLimit(product);
         const items = currentCart();
@@ -290,7 +284,7 @@
     }
 
     function toggleWishlist(product) {
-        if (!product || product.status !== 'published') return false;
+        if (!activeUserId || !product || product.status !== 'published') return false;
         const id = productId(product);
         const items = currentWishlist();
         const index = items.findIndex(function (entry) { return entry.id === id; });
@@ -437,6 +431,13 @@
     function renderCart(data) {
         const body = document.querySelector('[data-cart-items]');
         if (!body) return;
+        if (!activeUserId) {
+            body.innerHTML = '<tr class="kcbf-cart-empty"><td class="align-middle py-5" colspan="5"><h5>Sign in to view your cart</h5><p class="mb-3">Sign in or create an account to save products and continue shopping.</p><button class="btn btn-primary" type="button" data-open-shopping-auth>Sign in to continue</button></td></tr>';
+            renderCartSummary(0, false, false);
+            setMessage(document.querySelector('[data-cart-notice]'), 'Sign in to view your saved cart.');
+            updateBadges();
+            return;
+        }
         const originalItems = currentCart();
         const available = originalItems.map(function (entry) { return { entry: entry, product: findProduct(data, entry.id) }; })
             .filter(function (record) { return record.product && record.product.status === 'published' && productPrice(record.product) !== null; });
@@ -492,6 +493,10 @@
     function renderWishlist(data) {
         const grid = document.querySelector('[data-wishlist-grid]');
         if (!grid) return;
+        if (!activeUserId) {
+            grid.innerHTML = '<div class="col-12"><div class="bg-white p-4 text-center"><h5>Sign in to view your favourites</h5><p class="mb-3">Create an account or sign in to save favourite products.</p><button class="btn btn-primary" type="button" data-open-shopping-auth>Sign in to continue</button></div></div>';
+            return;
+        }
         const items = currentWishlist().map(function (entry) { return findProduct(data, entry.id); })
             .filter(function (product) { return product && product.status === 'published'; });
         if (!items.length) {
@@ -573,17 +578,47 @@
         if (error) throw error;
     }
 
-    async function activateUser(userId) {
-        const nextUserId = typeof userId === 'string' && UUID_PATTERN.test(userId) ? userId : null;
+    function verifiedUserId(user) {
+        if (!user || typeof user !== 'object' || typeof user.id !== 'string' || !UUID_PATTERN.test(user.id)) return null;
+        return user.email_confirmed_at || user.confirmed_at ? user.id : null;
+    }
+
+    async function replayPendingAction(userId) {
+        if (!userId || !appData) return;
+        let pending;
+        try { pending = JSON.parse(window.sessionStorage.getItem(PENDING_ACTION_KEY) || 'null'); } catch (_) { return; }
+        if (!pending || typeof pending.id !== 'string' || consumedActionIds.has(pending.id)) return;
+        const origin = window.location.origin;
+        let expected;
+        try { expected = new URL(pending.returnTo, origin); } catch (_) { return; }
+        if (expected.origin !== origin || expected.pathname !== window.location.pathname || expected.search !== window.location.search) return;
+        consumedActionIds.add(pending.id);
+        try { window.sessionStorage.removeItem(PENDING_ACTION_KEY); } catch (_) { /* Exact-once guard remains in memory for this page. */ }
+        const product = findProduct(appData, String(pending.productId || ''));
+        if (!product) { announce('Your sign-in succeeded, but that product is no longer available. Please choose another product.'); return; }
+        if (pending.action === 'cart' && addToCart(product, pending.quantity)) {
+            renderCurrentViews();
+            announce('Added ' + product.name + ' to your cart.');
+        } else if (pending.action === 'wishlist') {
+            const alreadySaved = currentWishlist().some(function (entry) { return entry.id === productId(product); });
+            if (!alreadySaved) {
+                const items = currentWishlist();
+                items.push({ id: productId(product), quantity: 1, updated_at: new Date().toISOString() });
+                persistList('wishlist', items);
+            }
+            renderCurrentViews();
+            announce(alreadySaved ? product.name + ' is already in your favourites.' : 'Added ' + product.name + ' to your favourites.');
+        }
+    }
+
+    async function activateUser(user) {
+        const nextUserId = verifiedUserId(user);
         const version = ++activationVersion;
         activeUserId = nextUserId;
         updateBadges();
         renderCurrentViews();
-        setPersistenceMessage();
-        if (!activeUserId || !client) {
-            renderCurrentViews();
-            return;
-        }
+        setPersistenceMessage(nextUserId ? '' : 'Sign in with a confirmed email to access your saved cart and favourites.');
+        if (!activeUserId || !client) return;
         try {
             const cartDeleted = readDeleted('cart', activeUserId);
             const favoritesDeleted = readDeleted('wishlist', activeUserId);
@@ -597,10 +632,10 @@
             if (version !== activationVersion) return;
             const remoteCart = results[0].filter(function (row) { return !cartDeleted.includes(String(row.product_id)); });
             const remoteFavorites = results[1].filter(function (row) { return !favoritesDeleted.includes(String(row.product_id)); });
-            const localCartKey = userKey('cart', activeUserId);
-            const localWishlistKey = userKey('wishlist', activeUserId);
-            const mergedCart = mergeRecords(mergeRecords(readList(localCartKey), readList(GUEST_CART), 'cart'), remoteCart, 'cart');
-            const mergedWishlist = mergeRecords(mergeRecords(readList(localWishlistKey), readList(GUEST_WISHLIST), 'wishlist'), remoteFavorites, 'wishlist');
+            const localCartKey = userKey('cart', ownerId);
+            const localWishlistKey = userKey('wishlist', ownerId);
+            const mergedCart = mergeRecords(readList(localCartKey), remoteCart, 'cart');
+            const mergedWishlist = mergeRecords(readList(localWishlistKey), remoteFavorites, 'wishlist');
             writeList(localCartKey, mergedCart);
             writeList(localWishlistKey, mergedWishlist);
             writeDeleted('cart', [], ownerId);
@@ -610,15 +645,14 @@
                 queueRemote(ownerId, 'wishlist', function () { return saveRemote('wishlist', mergedWishlist, ownerId); })
             ]);
             if (version !== activationVersion) return;
-            storageRemove(GUEST_CART);
-            storageRemove(GUEST_WISHLIST);
             syncSucceeded();
-        } catch (error) {
+        } catch (_) {
             if (version === activationVersion) syncFailed();
         }
         if (version === activationVersion) {
             updateBadges();
             renderCurrentViews();
+            await replayPendingAction(activeUserId);
         }
     }
 
@@ -643,13 +677,122 @@
         } catch (error) { syncFailed(); }
     }
 
-    function refreshAccountState() {
-        return activeUserId ? activateUser(activeUserId) : retrySync();
+    async function refreshAccountState() {
+        if (!client || !client.auth || typeof client.auth.getSession !== 'function') return;
+        try {
+            const result = await client.auth.getSession();
+            await activateUser(result && result.data && result.data.session && result.data.session.user);
+        } catch (_) { /* Preserve the current account UI; session refresh may be transiently unavailable. */ }
+    }
+
+    function storePendingAction(action) {
+        if (!action) return true;
+        try {
+            const value = Object.assign({}, action, { id: String(Date.now()) + '-' + String(action.productId), returnTo: action.returnTo || (window.location.pathname + window.location.search) });
+            window.sessionStorage.setItem(PENDING_ACTION_KEY, JSON.stringify(value));
+            return true;
+        } catch (_) { setAuthPromptError('Your browser could not save this shopping action. Enable session storage and try again.'); return false; }
+    }
+
+    function setAuthPromptError(message) {
+        if (!authPrompt) return;
+        const status = authPrompt.querySelector('[data-shopping-auth-status]');
+        if (status) { status.hidden = !message; status.textContent = message || ''; }
+    }
+
+    function closeAuthPrompt() {
+        if (!authPrompt) return;
+        authPrompt.hidden = true;
+        pendingAuthAction = null;
+        if (promptOpener && promptOpener.isConnected && typeof promptOpener.focus === 'function') promptOpener.focus();
+        promptOpener = null;
+        setAuthPromptError('');
+    }
+
+    function accountUrl(mode) {
+        const url = new URL('/multishop/account.html', window.location.origin);
+        if (mode) url.searchParams.set('mode', mode);
+        if (pendingAuthAction && pendingAuthAction.returnTo) url.searchParams.set('returnTo', pendingAuthAction.returnTo);
+        else url.searchParams.set('returnTo', window.location.pathname + window.location.search);
+        return url.toString();
+    }
+
+    async function startGoogleFromPrompt() {
+        if (!client || !promptGoogleEnabled) { setAuthPromptError('Google sign-in is not available right now. Please use email sign-in or create an account.'); return; }
+        if (!storePendingAction(pendingAuthAction)) return;
+        const button = authPrompt.querySelector('[data-shopping-google]');
+        if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); button.textContent = 'Connecting to Google…'; }
+        const callback = new URL('/multishop/account.html', window.location.origin);
+        callback.searchParams.set('oauth', 'google');
+        const returnTo = pendingAuthAction && pendingAuthAction.returnTo ? pendingAuthAction.returnTo : window.location.pathname + window.location.search;
+        callback.searchParams.set('returnTo', returnTo);
+        try {
+            const result = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: callback.toString(), queryParams: { prompt: 'select_account' } } });
+            if (result && result.error) throw result.error;
+        } catch (_) {
+            if (button) { button.disabled = false; button.removeAttribute('aria-busy'); button.textContent = 'Continue with Google'; }
+            setAuthPromptError('Google sign-in could not start. Please try again or use email sign-in.');
+        }
+    }
+
+    function buildAuthPrompt() {
+        const overlay = document.createElement('div');
+        overlay.className = 'kcbf-shopping-auth-overlay';
+        overlay.hidden = true;
+        overlay.innerHTML = '<section class="kcbf-shopping-auth-dialog" role="dialog" aria-modal="true" aria-labelledby="kcbf-shopping-auth-title" tabindex="-1">' +
+            '<button class="kcbf-shopping-auth-close" type="button" data-shopping-cancel aria-label="Cancel and close">×</button>' +
+            '<h2 id="kcbf-shopping-auth-title">Sign in to continue shopping</h2>' +
+            '<p>Create an account or sign in to save your cart and manage your orders.</p>' +
+            '<button class="btn btn-outline-dark btn-block" type="button" data-shopping-google><i class="fab fa-google mr-2" aria-hidden="true"></i>Continue with Google</button>' +
+            '<div class="kcbf-auth-divider" aria-hidden="true"><span>OR</span></div>' +
+            '<button class="btn btn-primary btn-block" type="button" data-shopping-email>Sign in with email</button>' +
+            '<button class="btn btn-outline-primary btn-block" type="button" data-shopping-signup>Create an account</button>' +
+            '<p class="small text-danger mt-3 mb-0" data-shopping-auth-status role="alert" hidden></p>' +
+            '<button class="btn btn-link btn-block mt-2" type="button" data-shopping-cancel>Cancel</button>' +
+            '</section>';
+        document.body.appendChild(overlay);
+        overlay.querySelectorAll('[data-shopping-cancel]').forEach(function (button) { button.addEventListener('click', closeAuthPrompt); });
+        overlay.querySelector('[data-shopping-google]').addEventListener('click', startGoogleFromPrompt);
+        overlay.querySelector('[data-shopping-email]').addEventListener('click', function () { if (storePendingAction(pendingAuthAction)) window.location.assign(accountUrl('signin')); });
+        overlay.querySelector('[data-shopping-signup]').addEventListener('click', function () { if (storePendingAction(pendingAuthAction)) window.location.assign(accountUrl('signup')); });
+        overlay.addEventListener('click', function (event) { if (event.target === overlay) closeAuthPrompt(); });
+        overlay.addEventListener('keydown', function (event) {
+            if (event.key !== 'Tab') return;
+            const focusable = Array.from(overlay.querySelectorAll('button:not([disabled]):not([hidden]), a[href], input:not([disabled]), [tabindex="0"]')).filter(function (node) { return !node.hidden; });
+            if (!focusable.length) return;
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        });
+        document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && !overlay.hidden) closeAuthPrompt(); });
+        authPrompt = overlay;
+        return overlay;
+    }
+
+    function openAuthPrompt(action) {
+        if (!authPrompt) return;
+        promptOpener = document.activeElement || null;
+        pendingAuthAction = action;
+        setAuthPromptError('');
+        const google = authPrompt.querySelector('[data-shopping-google]');
+        if (google) google.hidden = !promptGoogleEnabled;
+        const dialog = authPrompt.querySelector('[role="dialog"]');
+        authPrompt.hidden = false;
+        if (dialog && typeof dialog.focus === 'function') dialog.focus();
+    }
+
+    async function initializeAuthPrompt() {
+        if (!document.body || !document.createElement) return;
+        authPrompt = buildAuthPrompt();
+        const settings = api.authProviderSettings && typeof api.authProviderSettings.then === 'function' ? await api.authProviderSettings : {};
+        promptGoogleEnabled = Boolean(settings && settings.google === true);
+        const google = authPrompt.querySelector('[data-shopping-google]');
+        if (google) google.hidden = !promptGoogleEnabled;
     }
 
     async function init(data) {
         appData = data;
-        migrateLegacyGuestState();
         const initializedClient = api.backendReady && typeof api.backendReady.then === 'function' ? await api.backendReady : null;
         client = initializedClient;
         if (document.querySelector('[data-cart-checkout]')) loadCheckoutAvailability();
@@ -657,26 +800,30 @@
             try {
                 const { data: sessionData } = await client.auth.getSession();
                 const session = sessionData && sessionData.session;
-                await activateUser(session && session.user && session.user.id);
+                await activateUser(session && session.user);
                 if (client.auth.onAuthStateChange) {
                     client.auth.onAuthStateChange(function (event, session) {
                         if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
-                            window.setTimeout(function () { activateUser(session && session.user && session.user.id); }, 0);
+                            window.setTimeout(function () { activateUser(session && session.user); }, 0);
                         }
                     });
                 }
             } catch (error) {
                 activeUserId = null;
-                setPersistenceMessage('Account sync could not be initialized. Guest items are kept in this browser; please refresh after signing in.', 'error');
+                setPersistenceMessage('Account sync could not be initialized. Please refresh and sign in again.', 'error');
             }
         }
         updateBadges();
         renderCurrentViews();
         setPersistenceMessage();
 
+        await initializeAuthPrompt();
         document.addEventListener('click', function (event) {
+            const promptButton = event.target.closest('[data-open-shopping-auth]');
+            if (promptButton) { openAuthPrompt(null); return; }
             const checkoutButton = event.target.closest('[data-cart-checkout]');
             if (checkoutButton) {
+                if (!activeUserId) { openAuthPrompt(null); return; }
                 if (checkoutButton.disabled) return;
                 window.location.assign(new URL('checkout.html', window.location.href).toString());
                 return;
@@ -692,6 +839,7 @@
             if (!button) return;
             const action = button.getAttribute('data-commerce-action');
             if (action === 'remove-cart') {
+                if (!activeUserId) { openAuthPrompt(null); return; }
                 removeCartItem(button.getAttribute('data-product-id'));
                 renderCart(data);
                 announce('Product removed from your cart.');
@@ -700,6 +848,17 @@
             if (!['cart', 'wishlist'].includes(action)) return;
             const product = findProduct(data, button.getAttribute('data-product-id'));
             if (!product) return;
+            if (!activeUserId) {
+                const quantityInput = document.querySelector('[data-detail-quantity]');
+                const quantity = quantityInput ? Math.max(1, Math.min(MAX_QUANTITY, Math.floor(Number(quantityInput.value) || 1))) : 1;
+                const options = {};
+                document.querySelectorAll('[data-detail-option][name]').forEach(function (field) {
+                    if (field.type === 'checkbox' || field.type === 'radio') { if (field.checked) options[field.name] = String(field.value); }
+                    else options[field.name] = String(field.value || '');
+                });
+                openAuthPrompt({ action: action, productId: productId(product), quantity: quantity, options: options, returnTo: window.location.pathname + window.location.search });
+                return;
+            }
             if (action === 'cart') {
                 const quantityInput = document.querySelector('[data-detail-quantity]');
                 const amount = quantityInput ? Math.max(1, Math.min(MAX_QUANTITY, Math.floor(Number(quantityInput.value) || 1))) : 1;
@@ -711,7 +870,7 @@
                     window.setTimeout(function () { if (button.isConnected) { button.setAttribute('aria-label', original); button.removeAttribute('title'); } }, 1600);
                     announce(product.availability === 'contact_for_availability' || product.availability_status === 'contact_for_availability'
                         ? 'Added to your cart. Please confirm availability with the store before purchase.'
-                        : 'Added to your ' + (activeUserId ? 'account cart.' : 'browser cart.') + ' Checkout is not enabled.');
+                        : 'Added to your account cart. Checkout is not enabled.');
                 }
             } else {
                 const saved = toggleWishlist(product);
@@ -735,14 +894,14 @@
 
         window.addEventListener('storage', function (event) {
             const keys = currentKeys();
-            if (event.key === keys.cart) renderCart(data);
-            if (event.key === keys.wishlist) renderWishlist(data);
+            if (keys && event.key === keys.cart) renderCart(data);
+            if (keys && event.key === keys.wishlist) renderWishlist(data);
             updateBadges();
             syncWishlistButtons();
         });
         window.addEventListener('online', refreshAccountState);
         window.addEventListener('focus', refreshAccountState);
-        document.querySelectorAll('[data-commerce-persistence]').forEach(function (node) { node.textContent = activeUserId ? 'Cart and favourites sync with your signed-in account.' : 'Guest cart and favourites are saved in this browser only. Sign in to sync across devices.'; });
+        document.querySelectorAll('[data-commerce-persistence]').forEach(function (node) { node.textContent = activeUserId ? 'Your cart and favourites are saved to your signed-in account.' : 'Sign in to access your saved cart and favourites. You can browse products without an account.'; });
         setPersistenceMessage();
     }
 
@@ -759,11 +918,11 @@
         isWishlisted: function (id) { return currentWishlist().some(function (entry) { return entry.id === String(id); }); },
         canAddToCart: canAddToCart,
         activateUser: activateUser,
-        retrySync: retrySync
+        retrySync: retrySync,
+        openAuthPrompt: function () { openAuthPrompt(null); }
     };
     api.ready.then(init).catch(function () {
-        migrateLegacyGuestState();
         updateBadges();
-        setPersistenceMessage('Catalog/account sync is unavailable right now. Guest items stay on this device. Please try again later.', 'error');
+        setPersistenceMessage('Catalog/account sync is unavailable right now. Please try again later.', 'error');
     });
 }(window, document));

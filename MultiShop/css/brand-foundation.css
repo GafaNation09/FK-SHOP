@@ -1906,3 +1906,63 @@ body.kcbf-account--signed-in .kcbf-account-heading {
     .kcbf-notification-card { padding: 0.85rem; }
     .kcbf-notification-card .btn { min-height: 40px; }
 }
+
+
+/* Account-required shopping prompt; isolated from storefront layout and brand palette. */
+.kcbf-shopping-auth-overlay[hidden] { display: none !important; }
+.kcbf-shopping-auth-overlay {
+    position: fixed;
+    z-index: 1100;
+    inset: 0;
+    display: grid;
+    align-items: center;
+    justify-items: center;
+    overflow-y: auto;
+    padding: 1rem;
+    background: rgba(35, 24, 29, 0.58);
+}
+.kcbf-shopping-auth-dialog {
+    position: relative;
+    width: min(100%, 28rem);
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    padding: clamp(1.25rem, 5vw, 2rem);
+    color: var(--kcbf-ink);
+    background: #fffdfb;
+    border: 1px solid var(--kcbf-border);
+    border-top: 4px solid var(--kcbf-plum);
+    border-radius: 0.5rem;
+    box-shadow: 0 1rem 3rem rgba(30, 18, 24, 0.25);
+}
+.kcbf-shopping-auth-dialog h2 {
+    max-width: 19rem;
+    margin: 0 2.2rem 0.6rem 0;
+    color: var(--kcbf-plum);
+    font-size: clamp(1.25rem, 4vw, 1.55rem);
+}
+.kcbf-shopping-auth-dialog > p { color: var(--kcbf-muted); line-height: 1.5; }
+.kcbf-shopping-auth-dialog .btn { min-height: 44px; white-space: normal; }
+.kcbf-shopping-auth-dialog .kcbf-auth-divider { display: flex; align-items: center; gap: 0.75rem; margin: 1rem 0; color: var(--kcbf-muted); font-size: 0.8rem; }
+.kcbf-shopping-auth-dialog .kcbf-auth-divider::before,
+.kcbf-shopping-auth-dialog .kcbf-auth-divider::after { height: 1px; flex: 1; content: ''; background: var(--kcbf-border); }
+.kcbf-shopping-auth-dialog [data-shopping-google] { color: var(--kcbf-ink) !important; background: #fff; border-color: var(--kcbf-border); }
+.kcbf-shopping-auth-dialog [data-shopping-google] .fa-google { color: #4285f4; }
+.kcbf-shopping-auth-close {
+    position: absolute;
+    top: 0.65rem;
+    right: 0.7rem;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: var(--kcbf-ink);
+    background: transparent;
+    border: 0;
+    font-size: 1.65rem;
+    line-height: 1;
+}
+.kcbf-shopping-auth-dialog:focus-visible,
+.kcbf-shopping-auth-close:focus-visible { outline: 3px solid var(--kcbf-orange); outline-offset: 2px; }
+@media (max-width: 575.98px) {
+    .kcbf-shopping-auth-overlay { align-items: end; padding: 0.5rem; }
+    .kcbf-shopping-auth-dialog { width: 100%; max-height: calc(100vh - 1rem); padding: 1.25rem 1rem; border-radius: 0.65rem 0.65rem 0.35rem 0.35rem; }
+}

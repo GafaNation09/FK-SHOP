@@ -40,6 +40,7 @@ const supabase = {
     const query = {
       select() { return query; },
       eq() { return query; },
+      insert() { return Promise.resolve({ error: null }); },
       async maybeSingle() { return { data: null, error: null }; }
     };
     return query;
