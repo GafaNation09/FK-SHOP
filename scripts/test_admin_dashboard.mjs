@@ -74,6 +74,97 @@ adminBackdrop.listeners.click();
 assert.equal(adminSidebar.classList.contains('is-open'), false, 'the visible backdrop must dismiss the admin drawer');
 assert.equal(adminMenuToggle.getAttribute('aria-expanded'), 'false');
 
+function navElement(attributes = {}) {
+  const classes = new Set();
+  const listeners = {};
+  return {
+    hidden: false, attributes: { ...attributes }, listeners, focused: false,
+    classList: {
+      add(name) { classes.add(name); },
+      remove(name) { classes.delete(name); },
+      contains(name) { return classes.has(name); },
+      toggle(name, force) {
+        if (force === undefined ? !classes.has(name) : force) classes.add(name);
+        else classes.delete(name);
+      }
+    },
+    setAttribute(name, value) { this.attributes[name] = String(value); },
+    getAttribute(name) { return this.attributes[name] ?? null; },
+    addEventListener(name, callback) { this.listeners[name] = callback; },
+    focus() { this.focused = true; },
+    click() { if (this.listeners.click) this.listeners.click.call(this); }
+  };
+}
+
+const sectionNames = ['overview', 'products', 'categories', 'notifications', 'content', 'team'];
+const tabButtons = sectionNames.map((name) => navElement({
+  'data-admin-tab': name,
+  ...(name === 'products' || name === 'categories' ? { 'data-requires-permission': 'catalog:write' } : {}),
+  ...(name === 'content' ? { 'data-requires-permission': 'content:write' } : {}),
+  ...(name === 'team' ? { 'data-requires-permission': 'admins:manage' } : {}),
+  ...(name === 'notifications' ? { 'data-requires-role': 'store-admin' } : {})
+}));
+tabButtons[0].classList.add('active');
+const adminSections = sectionNames.map((name) => ({
+  name, hidden: name !== 'overview',
+  getAttribute(attribute) { return attribute === 'data-admin-section' ? this.name : null; }
+}));
+const fullNav = {
+  querySelectorAll(selector) { return selector === '[data-admin-tab]' ? tabButtons : []; },
+  querySelector() { return null; }
+};
+const fullToggle = navElement({ 'aria-expanded': 'false' });
+const fullBackdrop = navElement();
+const fullSidebar = navElement();
+const fullBody = navElement();
+const fullDoc = {
+  body: fullBody,
+  querySelector(selector) {
+    return ({
+      '[data-admin-nav]': fullNav,
+      '[data-admin-shell]': {},
+      '[data-admin-mobile-nav-toggle]': fullToggle,
+      '[data-admin-mobile-nav-backdrop]': fullBackdrop,
+      '#admin-navigation-panel': fullSidebar,
+      '[data-admin-notifications-open]': null
+    })[selector] ?? null;
+  },
+  querySelectorAll(selector) {
+    if (selector === '[data-admin-section]') return adminSections;
+    if (selector === '[data-requires-role="store-admin"]') return [tabButtons.find((button) => button.getAttribute('data-admin-tab') === 'notifications')];
+    if (selector === '[data-requires-permission]') return tabButtons.filter((button) => button.getAttribute('data-requires-permission'));
+    return [];
+  },
+  addEventListener() {}
+};
+const loadedAdminTabs = [];
+runInNewContext([
+  extractFunction(js, 'isAllowed'),
+  extractFunction(js, 'bindAdminMobileNavigation'),
+  extractFunction(js, 'activateTabs'),
+  'activateTabs()'
+].join('\n'), {
+  document: fullDoc,
+  window: { MutationObserver: null },
+  membership: { status: 'active', role: 'admin', permissions: ['catalog:write', 'content:write', 'admins:manage'] },
+  orderIdFilter: '', pendingOrderNavigation: false,
+  labelResponsiveAdminTables() {},
+  loadAdminTab(tab) { loadedAdminTabs.push(tab); return Promise.resolve(); },
+  showStatus() {}
+});
+for (const name of ['products', 'categories', 'notifications', 'content', 'team']) {
+  const button = tabButtons.find((item) => item.getAttribute('data-admin-tab') === name);
+  assert.equal(button.hidden, false, name + ' must remain visible to an active admin with its permission');
+  fullToggle.click();
+  assert.equal(fullSidebar.classList.contains('is-open'), true, 'the admin drawer should open before selecting ' + name);
+  button.click();
+  assert.equal(fullSidebar.classList.contains('is-open'), false, 'selecting ' + name + ' should close the mobile drawer');
+  assert.equal(adminSections.find((section) => section.name === name).hidden, false, name + ' section must become visible after its menu item is clicked');
+  assert.equal(adminSections.filter((section) => !section.hidden).length, 1, 'only the selected admin section should remain visible');
+  assert.equal(loadedAdminTabs.at(-1), name, name + ' data loader must run after selecting the section');
+  assert.equal(button.classList.contains('active'), true, name + ' must receive the active visual state');
+}
+
 const metrics = [
   'products', 'out-of-stock', 'limited-stock', 'categories', 'customers',
   'orders', 'pending-orders', 'delivered-orders', 'cancelled-orders', 'revoked-orders', 'pending-payments',

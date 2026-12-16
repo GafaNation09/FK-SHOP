@@ -1958,14 +1958,15 @@
     function bindAdminMobileNavigation(nav, mobileToggle, mobileBackdrop, sidebar, body, documentRef) {
         function closeMobileNav(restoreFocus) {
             if (!sidebar) return;
+            const wasOpen = sidebar.classList.contains('is-open');
             sidebar.classList.remove('is-open');
             sidebar.setAttribute('aria-hidden', 'true');
             if (mobileBackdrop) mobileBackdrop.hidden = true;
             body.classList.remove('kcbf-admin-nav-open');
             if (mobileToggle) mobileToggle.setAttribute('aria-expanded', 'false');
-            if (restoreFocus && mobileToggle) mobileToggle.focus();
+            if (restoreFocus && wasOpen && mobileToggle) mobileToggle.focus();
         }
-        if (!mobileToggle || !sidebar) return;
+        if (!mobileToggle || !sidebar) return closeMobileNav;
         mobileToggle.addEventListener('click', function () {
             const opening = !sidebar.classList.contains('is-open');
             if (!opening) { closeMobileNav(true); return; }
@@ -1981,6 +1982,7 @@
         documentRef.addEventListener('keydown', function (event) {
             if (event.key === 'Escape' && sidebar.classList.contains('is-open')) closeMobileNav(true);
         });
+        return closeMobileNav;
     }
 
     function activateTabs() {
@@ -2000,7 +2002,7 @@
         if (notificationShortcut) notificationShortcut.addEventListener('click', function () {
             openAdminNotifications(notificationShortcut, nav, membership);
         });
-        bindAdminMobileNavigation(nav, mobileToggle, mobileBackdrop, sidebar, document.body, document);
+        const closeMobileNav = bindAdminMobileNavigation(nav, mobileToggle, mobileBackdrop, sidebar, document.body, document);
         nav.querySelectorAll('[data-admin-tab]').forEach(function (button) {
             const permission = button.getAttribute('data-requires-permission');
             if (permission && !isAllowed(permission)) button.hidden = true;
