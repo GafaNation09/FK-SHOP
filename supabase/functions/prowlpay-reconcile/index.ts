@@ -32,6 +32,7 @@ Deno.serve(async (request: Request) => {
   const paymentSelection = 'id,reservation_expires_at,reconciliation_next_attempt_at,payment_transactions!inner(id,status,amount_kes,provider_reference,merchant_reference,provider_transaction_id,reconciliation_required)'
   const { data: expiredOrders, error: expiredError } = await admin.from('orders')
     .select(paymentSelection)
+    .eq('payment_transactions.provider', 'ProwlPay M-Pesa STK')
     .eq('inventory_reserved', true)
     .lte('reservation_expires_at', now)
     .in('payment_transactions.status', ['pending', 'processing', 'requires_action'])
@@ -39,6 +40,7 @@ Deno.serve(async (request: Request) => {
     .limit(50)
   const { data: flaggedOrders, error: flaggedError } = await admin.from('orders')
     .select(paymentSelection)
+    .eq('payment_transactions.provider', 'ProwlPay M-Pesa STK')
     .eq('payment_transactions.reconciliation_required', true)
     .or('reconciliation_next_attempt_at.is.null,reconciliation_next_attempt_at.lte.' + now)
     .order('reservation_expires_at', { ascending: true })

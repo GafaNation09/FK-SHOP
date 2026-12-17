@@ -473,7 +473,7 @@
             return;
         }
         try {
-            const response = await client.functions.invoke('prowlpay-checkout', { body: { action: 'availability' } });
+            const response = await client.functions.invoke('paystack-checkout', { body: { action: 'availability' } });
             if (response.error) throw response.error;
             const value = response.data || {};
             const fee = Number(value.delivery_fee_kes);

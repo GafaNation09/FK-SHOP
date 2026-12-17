@@ -24,6 +24,10 @@
     let lastOrder = null;
     let profileUser = null;
     let profileLoadVersion = 0;
+    let statusPollTimer = 0;
+    let statusPollStartedAt = 0;
+    let statusPollAttempt = 0;
+    const statusPollDelays = [6000, 10000, 15000, 20000, 30000, 45000, 60000, 90000, 120000, 150000, 180000];
 
     function money(value) {
         const amount = Number(value);
@@ -384,7 +388,7 @@
     }
     async function invoke(body) {
         if (!supabase || !supabase.functions) throw new Error('Secure checkout service is not available. Refresh the page or contact the store.');
-        const result = await supabase.functions.invoke('prowlpay-checkout', { body: body });
+        const result = await supabase.functions.invoke('paystack-checkout', { body: body });
         if (result.error) {
             const context = result.error.context;
             if (context && typeof context.json === 'function') {
@@ -453,7 +457,8 @@
             }
             if (order.order_id) showOrderConfirmation(order, null, orderItems);
             if (order.order_id && api.commerce && typeof api.commerce.clearCart === 'function') api.commerce.clearCart();
-            setMessage(result.message || 'Checkout request recorded. Payment is not complete until ProwlPay confirms it.');
+            setMessage([result.message, result.customer_instructions].filter(Boolean).join(' ')
+                || 'Checkout request recorded. Payment is not complete until Paystack independently verifies it.');
             if (result.error) showError(result.error);
             else if (order.payment_status === 'requires_action') showError('An M-Pesa prompt was requested. Confirm on your phone. Your order will show paid only after verified provider confirmation.');
             if (order.order_id) await refreshStatus();
@@ -476,6 +481,7 @@
             try { lastOrder = JSON.parse(window.sessionStorage.getItem(statusKey) || 'null'); } catch (_) { lastOrder = null; }
         }
         if (!lastOrder) { showError('No recent order is available in this browser session.'); return; }
+        if (!statusPollStartedAt) statusPollStartedAt = Date.now();
         showError('');
         try {
             const token = lastOrder.guest_access_token || window.sessionStorage.getItem(guestKey) || '';
@@ -492,7 +498,37 @@
                 showError('Payment is confirmed by the provider. Your fulfilment status is shown separately above.');
                 try { window.sessionStorage.removeItem('kcbf.checkout.idempotency.v1'); } catch (_) {}
             }
-        } catch (error) { showError(error && error.message ? error.message : 'Order status could not be refreshed.'); }
+            const currentStatus = String(payment.status || order.payment_status || '').toLowerCase();
+            if (currentStatus === 'paid' || currentStatus === 'failed' || currentStatus === 'cancelled' || currentStatus === 'refunded') {
+                stopStatusPolling();
+            } else scheduleStatusPoll();
+        } catch (error) {
+            showError(error && error.message ? error.message : 'Order status could not be refreshed.');
+            scheduleStatusPoll();
+        }
+    }
+    function stopStatusPolling() {
+        if (statusPollTimer) window.clearTimeout(statusPollTimer);
+        statusPollTimer = 0;
+        statusPollStartedAt = 0;
+        statusPollAttempt = 0;
+    }
+    function startStatusPolling() {
+        if (!statusPollStartedAt) statusPollStartedAt = Date.now();
+        scheduleStatusPoll();
+    }
+    function scheduleStatusPoll() {
+        if (!lastOrder || statusPollTimer || !statusPollStartedAt) return;
+        const elapsed = Date.now() - statusPollStartedAt;
+        if (elapsed >= 4 * 60 * 1000 || statusPollAttempt >= statusPollDelays.length) {
+            setMessage('Payment is still being checked. It will update here or in your account when Paystack confirms the result. Do not submit another payment.');
+            return;
+        }
+        const delay = statusPollDelays[statusPollAttempt++];
+        statusPollTimer = window.setTimeout(function () {
+            statusPollTimer = 0;
+            refreshStatus();
+        }, delay);
     }
     form.addEventListener('submit', submit);
     const differentAddress = document.querySelector('#shipto');
@@ -506,7 +542,10 @@
         if (firstName) firstName.focus();
     });
     const check = document.querySelector('[data-checkout-status-refresh]');
-    if (check) check.addEventListener('click', refreshStatus);
+    if (check) check.addEventListener('click', function () {
+        if (lastOrder && !statusPollStartedAt) startStatusPolling();
+        refreshStatus();
+    });
     api.ready.then(function () { renderCart(); }).catch(function () { renderCart(); });
     Promise.resolve(api.backendReady).then(async function (client) {
         supabase = client;
@@ -527,7 +566,10 @@
         }
         await loadAvailability();
         try { lastOrder = JSON.parse(window.sessionStorage.getItem(statusKey) || 'null'); } catch (_) { lastOrder = null; }
-        if (lastOrder && UUID_RE.test(String(lastOrder.order_id || '')) && UUID_RE.test(String(lastOrder.transaction_id || ''))) await refreshStatus();
+        if (lastOrder && UUID_RE.test(String(lastOrder.order_id || '')) && UUID_RE.test(String(lastOrder.transaction_id || ''))) {
+            startStatusPolling();
+            await refreshStatus();
+        }
     }).catch(function () {
         availability = { ready: false, delivery_configured: false, payments_enabled: false };
         setProfileStatus('Account services are unavailable. You can still enter details for this checkout.', false);
