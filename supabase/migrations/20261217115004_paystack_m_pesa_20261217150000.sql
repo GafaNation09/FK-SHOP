@@ -215,7 +215,7 @@ begin
   end loop;
 
   -- Counter failures raise an RPC error (mapped to 503); only actual limit hits return 429.
-  v_rate_limit_scope := public.consume_prowlpay_checkout_limits_v2(p_customer_session_hash, p_client_ip_hash);
+  v_rate_limit_scope := public.consume_checkout_limits_v2(p_customer_session_hash, p_client_ip_hash);
   if v_rate_limit_scope is distinct from 'allowed' then
     return pg_catalog.jsonb_build_object('rate_limited', true, 'rate_limit_scope', v_rate_limit_scope);
   end if;
@@ -516,7 +516,7 @@ begin
       url := 'https://sdsiahwkxisvfayvkbkf.supabase.co/functions/v1/paystack-reconcile',
       headers := jsonb_build_object(
         'content-type','application/json',
-        'x-kcbf-reconcile-token',(select decrypted_secret from vault.decrypted_secrets where name='kcbf_prowlpay_reconcile_token' limit 1)
+        'x-kcbf-reconcile-token',(select decrypted_secret from vault.decrypted_secrets where name='kcbf_reconcile_token' limit 1)
       ), body := '{}'::jsonb
     );
   $job$);

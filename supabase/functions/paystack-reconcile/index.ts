@@ -62,7 +62,7 @@ Deno.serve(async (request: Request) => {
   const internalToken = request.headers.get('x-kcbf-reconcile-token') || ''
   if (!supabaseUrl || !serviceKey || !apiKey.startsWith('sk_live_') || !internalToken) return json(503, { error: 'Reconciliation service is not configured.' })
   const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } })
-  const { data: authorized, error: authError } = await admin.rpc('is_valid_prowlpay_reconcile_token', { p_token: internalToken })
+  const { data: authorized, error: authError } = await admin.rpc('is_valid_reconcile_token', { p_token: internalToken })
   if (authError) return json(503, { error: 'Reconciliation service is not configured.' })
   if (authorized !== true) return json(401, { error: 'Unauthorized.' })
 

@@ -1,0 +1,53 @@
+Verified 2026-12-17 after final cleanup work.
+
+Supabase project: sdsiahwkxisvfayvkbkf
+Repository branch: main
+Prior idempotency commit: b46131ca10e0a2fb339a19a4c0b5c6a60924de12
+Final cleanup commit: Complete Paystack-only payment cleanup, pushed to origin/main.
+Cleanup migration applied: remove_prowlpay_operational_paths (live version 20261217150407; repository file 20261217190000_remove_prowlpay_operational_paths.sql)
+Final legacy-RPC cleanup migration applied: remove_legacy_prowlpay_rate_limit_rpc (repository file 20261217192000_remove_legacy_prowlpay_rate_limit_rpc.sql)
+
+Migration discrepancy: repository file 20261217180000_provider_scoped_checkout_idempotency.sql corresponds to live migration history version 20261217145010_provider_scoped_checkout_idempotency. It was not replayed, renamed, or deleted.
+
+Live database verification:
+- Cron: only kcbf-paystack-reconcile is present and active at */5 * * * *.
+- Vault name: kcbf_reconcile_token is present; the old ProwlPay token name is absent. Secret values were never retrieved.
+- Public functions matching ProwlPay: none after the final RPC cleanup migration.
+- Provider-scoped idempotency index: payment_transactions_provider_checkout_idempotency_uidx on (provider, checkout_idempotency_key) with the non-null predicate.
+- Historical ProwlPay transactions: 12 unchanged total — 4 failed and 8 processing.
+- Paystack transactions before any live payment: 0.
+- The 8 processing historical rows remain unresolved: no provider reference, provider transaction ID, M-Pesa receipt, or webhook evidence was present. They were not modified, inferred, or marked paid/failed.
+- Historical ProwlPay webhook evidence table and historical migration files remain preserved for authorized audit/support access.
+
+Live Edge Functions after dashboard deletion:
+- admin-management active version 14
+- paystack-checkout active version 6, verify_jwt false
+- paystack-reconcile active version 5, verify_jwt false
+- paystack-webhook active version 4, verify_jwt false and not modified by cleanup
+- No ProwlPay Edge Functions remain.
+
+Live secret-name verification from the authenticated Supabase dashboard:
+- Present by name only: PAYSTACK_SECRET_KEY, PAYSTACK_WEBHOOK_SECRET.
+- Deleted by name only: PROWLPAY_SECRET_KEY, PROWLPAY_BASE_URL, PROWLPAY_WEBHOOK_SECRET.
+- No secret value was viewed, printed, copied, or exposed. Presence does not establish credential validity.
+
+Webhook URL: https://sdsiahwkxisvfayvkbkf.supabase.co/functions/v1/paystack-webhook
+
+Regression verification:
+- scripts/test_prowlpay_removal.mjs passed.
+- scripts/test_provider_scoped_idempotency_pglite.mjs passed.
+- scripts/test_paystack_migration_pglite.mjs passed.
+- scripts/test_payment_notifications_pglite.mjs passed.
+- git diff --check passed.
+- Tests use isolated local fixtures only; no production records or payment provider was used.
+- Obsolete ProwlPay operational test artifacts were removed, while historical-preservation assertions remain in the neutral cleanup/idempotency tests.
+
+Netlify frontend deployment:
+- Existing site: knitcrochetbyfaith (site ID d359cec2-e841-43d1-8b22-f3e8628fbb0b)
+- Production deploy ID: 6b23fd18e9f6140c792fedb0
+- Build ID: 6b23fd18e9f6140c792fedae
+- Status: ready; published 2026-12-17T15:17:54.329Z
+- Production URL: https://knitcrochetbyfaith.co.ke
+- Deploy was an upload deployment with no commit_ref; exact Git commit correspondence is therefore not asserted for this deploy.
+
+Safety state: no real payment, STK Push, charge, customer transaction, or live M-Pesa test was initiated. Any live M-Pesa test requires separate explicit authorization.

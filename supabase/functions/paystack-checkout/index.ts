@@ -198,7 +198,7 @@ Deno.serve(async (request: Request) => {
     if (!ip) return json(503, { error: 'Secure checkout could not establish your session. Try again shortly.' }, origin)
     let ipHash: string
     try { ipHash = await hmacSha256Hex(serviceKey, 'ip:' + ip) } catch (_) { return json(503, { error: 'Secure checkout could not establish your session. Try again shortly.' }, origin) }
-    const { data: allowed, error } = await admin.rpc('consume_prowlpay_guest_session_issue', { p_client_ip_hash: ipHash })
+    const { data: allowed, error } = await admin.rpc('consume_guest_session_issue', { p_client_ip_hash: ipHash })
     if (error) {
       console.error(JSON.stringify({ event: 'paystack_guest_session_limit_unavailable', code: /^[0-9A-Z]{5}$/.test(String(error.code || '')) ? error.code : 'UNKNOWN' }))
       return json(503, { error: 'Secure checkout could not establish your session. Try again shortly.' }, origin)

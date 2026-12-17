@@ -770,7 +770,7 @@
             const provider = String(payment.provider || 'Not recorded').replaceAll('_', ' ');
             const paymentHeading = document.createElement('strong');
             paymentHeading.className = 'd-block mb-2';
-            paymentHeading.textContent = provider.toLowerCase() === 'prowlpay' ? 'ProwlPay' : provider;
+            paymentHeading.textContent = provider === 'Paystack Kenya M-Pesa STK' ? 'Paystack M-Pesa' : provider;
             const details = document.createElement('div');
             details.className = 'row small';
             field(details, 'Payment method', paymentHeading.textContent);

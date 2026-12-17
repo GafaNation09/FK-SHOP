@@ -47,7 +47,7 @@ create table public.payment_transactions(
  initiation_claimed_at timestamptz, reconciliation_required boolean not null default false, created_at timestamptz not null default now()
 );
 create table public.prowlpay_checkout_rate_limits_v2(scope text not null, key_hash text not null, window_started_at timestamptz not null default now(), request_count integer not null, updated_at timestamptz not null default now(), primary key(scope,key_hash));
-create or replace function public.consume_prowlpay_checkout_limits_v2(p_session text, p_ip text) returns text language sql volatile as $$ select coalesce(current_setting('test.rate_scope', true), 'allowed') $$;
+create or replace function public.consume_checkout_limits_v2(p_session text, p_ip text) returns text language sql volatile as $$ select coalesce(current_setting('test.rate_scope', true), 'allowed') $$;
 create table cron.job(jobid bigserial primary key, jobname text not null, schedule text not null, command text not null);
 create function cron.unschedule(bigint) returns boolean language sql as $$ delete from cron.job where jobid=$1 returning true $$;
 create function cron.schedule(text,text,text) returns bigint language plpgsql as $$ declare n bigint; begin insert into cron.job(jobname,schedule,command) values ($1,$2,$3) returning jobid into n; return n; end $$;
