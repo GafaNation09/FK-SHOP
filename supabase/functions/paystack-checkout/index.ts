@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@^2.112.3'
 import { hmacSha256Hex, issueGuestToken, sha256Hex, trustedClientIp, verifyGuestToken } from './security.ts'
-import { MAX_KES_AMOUNT, PAYSTACK_API_ORIGIN, PAYSTACK_PROVIDER, normalizeKenyanMpesaPhone, paystackMpesaChargeAmount, paystackSubunitsMatchKes } from './payment-utils.ts'
+import { MAX_KES_AMOUNT, PAYSTACK_API_ORIGIN, PAYSTACK_PROVIDER, normalizeKenyanMpesaPhone, paystackMpesaChargeAmountSubunits, paystackSubunitsMatchKes } from './payment-utils.ts'
 
 const SITE_ORIGIN = 'https://knitcrochetbyfaith.co.ke'
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
@@ -323,8 +323,8 @@ Deno.serve(async (request: Request) => {
   if (checkout.payment_status === 'paid' || checkout.provider_reference || checkout.active_attempt === true || checkout.created === false) {
     return json(200, { order, message: 'This order already has a payment attempt. Its status is being checked; no second prompt was sent.' }, origin)
   }
-  const amount = paystackMpesaChargeAmount(checkout.amount_kes)
-  if (amount === null) return json(503, { order, error: 'The order amount could not be validated for M-Pesa.' }, origin)
+  const amountSubunits = paystackMpesaChargeAmountSubunits(checkout.amount_kes)
+  if (amountSubunits === null) return json(503, { order, error: 'The order amount could not be validated for M-Pesa.' }, origin)
 
   const { data: claimed, error: claimError } = await admin.rpc('claim_paystack_initiation_v1', { p_transaction_id: checkout.transaction_id })
   if (claimError || claimed !== true) {
@@ -341,7 +341,7 @@ Deno.serve(async (request: Request) => {
       headers: { authorization: 'Bearer ' + paystackKey, 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({
         email,
-        amount,
+        amount: amountSubunits,
         currency: 'KES',
         reference,
         mobile_money: { phone, provider: 'mpesa' },

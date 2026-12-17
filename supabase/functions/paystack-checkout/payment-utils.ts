@@ -9,10 +9,12 @@ export function normalizeKenyanMpesaPhone(value: unknown): string | null {
   return /^254[17]\d{8}$/.test(digits) ? digits : null
 }
 
-/** Kenya's M-Pesa charge guide sends whole KES directly to POST /charge. */
-export function paystackMpesaChargeAmount(amountKes: unknown): number | null {
+/** Convert authoritative whole-KES order totals to Paystack's integer subunits. */
+export function paystackMpesaChargeAmountSubunits(amountKes: unknown): number | null {
   const value = Number(amountKes)
-  return Number.isSafeInteger(value) && value >= 1 && value <= MAX_KES_AMOUNT ? value : null
+  if (!Number.isSafeInteger(value) || value < 1 || value > MAX_KES_AMOUNT) return null
+  const subunits = value * 100
+  return Number.isSafeInteger(subunits) ? subunits : null
 }
 
 /** Transaction verification and webhook data.amount use the API's currency subunit. */

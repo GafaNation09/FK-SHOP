@@ -2,7 +2,7 @@ import {
   constantTimeHexEqual,
   hmacSha512Hex,
   normalizeKenyanMpesaPhone,
-  paystackMpesaChargeAmount,
+  paystackMpesaChargeAmountSubunits,
   paystackSubunitsMatchKes,
   verifyLegacyPaystackSignature,
   verifyPaystackSignature,
@@ -20,11 +20,15 @@ Deno.test('normalizes Kenyan M-Pesa local and international number forms', () =>
   }
 })
 
-Deno.test('Kenya-specific charge amount stays in whole KES; verification checks KES subunits', () => {
-  if (paystackMpesaChargeAmount(370) !== 370) throw new Error('M-Pesa charge amount must be direct KES')
-  if (paystackMpesaChargeAmount(3.7) !== null) throw new Error('fractional KES must be rejected')
-  if (paystackSubunitsMatchKes(370, 37000) !== true) throw new Error('verify amount must be KES subunits')
-  if (paystackSubunitsMatchKes(370, 370) !== false) throw new Error('incorrect subunit amount must fail')
+Deno.test('Kenya charge amount converts whole KES to subunits and verification matches that value', () => {
+  if (paystackMpesaChargeAmountSubunits(370) !== 37000) throw new Error('KES 370 charge must be 37,000 subunits')
+  if (paystackMpesaChargeAmountSubunits(1) !== 100) throw new Error('KES 1 charge must be 100 subunits')
+  if (paystackMpesaChargeAmountSubunits(150000) !== 15000000) throw new Error('maximum KES amount must convert safely')
+  if (paystackMpesaChargeAmountSubunits(3.7) !== null) throw new Error('fractional KES must be rejected')
+  if (paystackMpesaChargeAmountSubunits(150001) !== null) throw new Error('amount above Kenya M-Pesa maximum must be rejected')
+  if (paystackSubunitsMatchKes(370, 37000) !== true) throw new Error('verify amount must match KES subunits')
+  if (paystackSubunitsMatchKes(370, paystackMpesaChargeAmountSubunits(370)) !== true) throw new Error('charge and verify amounts must match')
+  if (paystackSubunitsMatchKes(370, 370) !== false) throw new Error('whole-KES verify amount must fail a subunit comparison')
   if (paystackSubunitsMatchKes(370, 37100) !== false) throw new Error('mismatch must fail')
 })
 

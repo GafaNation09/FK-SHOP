@@ -15,6 +15,7 @@
     const confirmation = form.querySelector('[data-order-confirmation]');
     const saveButton = form.querySelector('[data-checkout-save]');
     const editButton = form.querySelector('[data-checkout-edit]');
+    const statusButton = form.querySelector('[data-checkout-status-refresh]');
     const statusKey = 'kcbf.checkout.last-order.v1';
     const guestKey = 'kcbf.checkout.guest-token.v1';
     const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -85,6 +86,14 @@
         if (!errorBox) return;
         errorBox.textContent = text || '';
         errorBox.hidden = !text;
+    }
+    function syncStatusButton(paymentStatus) {
+        if (!statusButton) return;
+        const hasValidOrder = Boolean(lastOrder && UUID_RE.test(String(lastOrder.order_id || ''))
+            && UUID_RE.test(String(lastOrder.transaction_id || '')));
+        const status = String(paymentStatus || lastOrder && lastOrder.payment_status || '').trim().toLowerCase();
+        const pending = !status || ['pending', 'processing', 'requires_action', 'reconciliation_required', 'awaiting_payment'].includes(status);
+        statusButton.hidden = !hasValidOrder || !pending;
     }
     function cartItems() {
         if (!api.commerce || typeof api.commerce.getCheckoutItems !== 'function') return [];
@@ -452,8 +461,9 @@
             }
             const orderItems = items.map(function (entry) { return { name: String(entry.product.name || 'Product'), quantity: entry.quantity }; });
             if (order.order_id && order.transaction_id) {
-                lastOrder = { order_id: order.order_id, transaction_id: order.transaction_id, guest_access_token: order.guest_access_token || token, items: orderItems };
+                lastOrder = { order_id: order.order_id, transaction_id: order.transaction_id, guest_access_token: order.guest_access_token || token, items: orderItems, payment_status: order.payment_status || 'pending' };
                 try { window.sessionStorage.setItem(statusKey, JSON.stringify(lastOrder)); } catch (_) {}
+                syncStatusButton(lastOrder.payment_status);
             }
             if (order.order_id) showOrderConfirmation(order, null, orderItems);
             if (order.order_id && api.commerce && typeof api.commerce.clearCart === 'function') api.commerce.clearCart();
@@ -466,8 +476,9 @@
             const order = error && error.checkoutPayload && error.checkoutPayload.order;
             if (order && order.order_id) {
                 const token = order.guest_access_token || '';
-                lastOrder = { order_id: order.order_id, transaction_id: order.transaction_id, guest_access_token: token, items: cartItems().map(function (entry) { return { name: String(entry.product.name || 'Product'), quantity: entry.quantity }; }) };
+                lastOrder = { order_id: order.order_id, transaction_id: order.transaction_id, guest_access_token: token, items: cartItems().map(function (entry) { return { name: String(entry.product.name || 'Product'), quantity: entry.quantity }; }), payment_status: order.payment_status || 'pending' };
                 try { window.sessionStorage.setItem(statusKey, JSON.stringify(lastOrder)); } catch (_) {}
+                syncStatusButton(lastOrder.payment_status);
                 showOrderConfirmation(order, null, lastOrder.items);
                 showError('The order was created, but payment needs checking. No successful payment is confirmed.');
                 await refreshStatus();
@@ -480,7 +491,12 @@
         if (!lastOrder) {
             try { lastOrder = JSON.parse(window.sessionStorage.getItem(statusKey) || 'null'); } catch (_) { lastOrder = null; }
         }
-        if (!lastOrder) { showError('No recent order is available in this browser session.'); return; }
+        if (!lastOrder || !UUID_RE.test(String(lastOrder.order_id || '')) || !UUID_RE.test(String(lastOrder.transaction_id || ''))) {
+            syncStatusButton();
+            stopStatusPolling();
+            return;
+        }
+        syncStatusButton();
         if (!statusPollStartedAt) statusPollStartedAt = Date.now();
         showError('');
         try {
@@ -488,6 +504,9 @@
             const result = await invoke({ action: 'status', order_id: lastOrder.order_id, transaction_id: lastOrder.transaction_id, guest_access_token: token });
             const order = result.order || {};
             const payment = (order.payment_transactions || []).find(function (item) { return item.id === lastOrder.transaction_id; }) || {};
+            lastOrder.payment_status = payment.status || order.payment_status || lastOrder.payment_status || 'pending';
+            try { window.sessionStorage.setItem(statusKey, JSON.stringify(lastOrder)); } catch (_) {}
+            syncStatusButton(lastOrder.payment_status);
             showOrderConfirmation(order, payment.status || order.payment_status, lastOrder.items);
             setMessage('Order ' + String(order.order_reference || '') + ': payment ' + customerStatus(payment.status || order.payment_status) + '; order progress ' + customerStatus(order.order_status) + '.');
             if (payment.mpesa_receipt) setMessage('Order ' + String(order.order_reference || '') + ': payment ' + customerStatus(payment.status || order.payment_status) + '; M-Pesa receipt ' + String(payment.mpesa_receipt) + '; order progress ' + customerStatus(order.order_status) + '.');
@@ -541,9 +560,12 @@
         const firstName = form.querySelector('[data-checkout-field="first_name"]');
         if (firstName) firstName.focus();
     });
-    const check = document.querySelector('[data-checkout-status-refresh]');
-    if (check) check.addEventListener('click', function () {
-        if (lastOrder && !statusPollStartedAt) startStatusPolling();
+    if (statusButton) statusButton.addEventListener('click', function () {
+        if (!lastOrder || !UUID_RE.test(String(lastOrder.order_id || '')) || !UUID_RE.test(String(lastOrder.transaction_id || ''))) {
+            syncStatusButton();
+            return;
+        }
+        if (!statusPollStartedAt) startStatusPolling();
         refreshStatus();
     });
     api.ready.then(function () { renderCart(); }).catch(function () { renderCart(); });
@@ -566,6 +588,7 @@
         }
         await loadAvailability();
         try { lastOrder = JSON.parse(window.sessionStorage.getItem(statusKey) || 'null'); } catch (_) { lastOrder = null; }
+        syncStatusButton();
         if (lastOrder && UUID_RE.test(String(lastOrder.order_id || '')) && UUID_RE.test(String(lastOrder.transaction_id || ''))) {
             startStatusPolling();
             await refreshStatus();
