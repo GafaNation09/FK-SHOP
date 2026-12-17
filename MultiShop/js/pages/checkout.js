@@ -553,6 +553,11 @@
                 stopStatusPolling();
             } else scheduleStatusPoll();
         } catch (error) {
+            if (error && error.message === 'Order status was not found.') {
+                clearUnavailableCheckoutState();
+                showError('This checkout session is no longer available. Start a new checkout if you still need to place an order.');
+                return;
+            }
             showError(error && error.message ? error.message : 'Order status could not be refreshed.');
             scheduleStatusPoll();
         }
@@ -562,6 +567,12 @@
         statusPollTimer = 0;
         statusPollStartedAt = 0;
         statusPollAttempt = 0;
+    }
+    function clearUnavailableCheckoutState() {
+        stopStatusPolling();
+        lastOrder = null;
+        try { window.sessionStorage.removeItem(statusKey); } catch (_) {}
+        syncStatusButton();
     }
     function startStatusPolling() {
         if (!statusPollStartedAt) statusPollStartedAt = Date.now();
