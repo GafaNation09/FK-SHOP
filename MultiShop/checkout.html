@@ -339,6 +339,15 @@
                     <h5 class="section-title position-relative text-uppercase mb-3"><span class="bg-secondary pr-3">Payment</span></h5>
                     <div class="bg-light p-30">
                         <p class="mb-4" data-checkout-message role="status" aria-live="polite">Checking delivery and payment configuration…</p><div class="alert alert-danger" data-checkout-error role="alert" hidden></div>
+                        <div class="kcbf-payment-pending mb-4" data-checkout-pending hidden role="status" aria-live="polite" aria-atomic="true">
+                            <div class="d-flex align-items-start">
+                                <span class="spinner-border spinner-border-sm text-primary mr-2 mt-1" data-checkout-pending-spinner aria-hidden="true"></span>
+                                <div>
+                                    <strong class="d-block" data-checkout-pending-heading>Payment pending — status being checked</strong>
+                                    <span data-checkout-pending-message>An M-Pesa payment request is being checked. Please follow the instructions on your phone; do not enter your PIN on this website.</span>
+                                </div>
+                            </div>
+                        </div>
                         <div class="form-group">
                             <div class="custom-control custom-radio">
                                 <input type="radio" class="custom-control-input" name="payment" id="mpesa" checked disabled>

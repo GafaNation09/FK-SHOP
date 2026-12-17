@@ -16,6 +16,10 @@
     const saveButton = form.querySelector('[data-checkout-save]');
     const editButton = form.querySelector('[data-checkout-edit]');
     const statusButton = form.querySelector('[data-checkout-status-refresh]');
+    const pendingPanel = form.querySelector('[data-checkout-pending]');
+    const pendingHeading = form.querySelector('[data-checkout-pending-heading]');
+    const pendingMessage = form.querySelector('[data-checkout-pending-message]');
+    const pendingSpinner = form.querySelector('[data-checkout-pending-spinner]');
     const statusKey = 'kcbf.checkout.last-order.v1';
     const guestKey = 'kcbf.checkout.guest-token.v1';
     const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -28,6 +32,7 @@
     let statusPollTimer = 0;
     let statusPollStartedAt = 0;
     let statusPollAttempt = 0;
+    const submitLabel = submitButton ? submitButton.textContent : 'Place order with M-Pesa';
     const statusPollDelays = [6000, 10000, 15000, 20000, 30000, 45000, 60000, 90000, 120000, 150000, 180000];
 
     function money(value) {
@@ -46,7 +51,22 @@
         const key = String(value || '').trim().toLowerCase();
         return knownStatuses[key] || 'Status being checked';
     }
-    function showOrderConfirmation(order, paymentStatus, items) {
+    function syncPendingPanel(paymentStatus, instructions) {
+        if (!pendingPanel) return;
+        const status = String(paymentStatus || '').trim().toLowerCase();
+        const pending = ['pending', 'processing', 'requires_action', 'reconciliation_required', 'awaiting_payment'].includes(status);
+        pendingPanel.hidden = !pending;
+        if (!pending) return;
+        const initiated = ['requires_action', 'processing'].includes(status);
+        if (pendingHeading) pendingHeading.textContent = initiated ? 'STK Push Sent — Check Your Phone' : 'Payment pending — status being checked';
+        const safeInstructions = typeof instructions === 'string' ? instructions.trim().slice(0, 300) : '';
+        if (pendingMessage) pendingMessage.textContent = [
+            safeInstructions || (initiated ? 'An M-Pesa payment request has been initiated for your order. Follow the authorization instructions on your phone.' : 'Your order is recorded while Paystack checks the payment result.'),
+            'Do not enter your M-Pesa PIN on this website. Use the official M-Pesa prompt on your phone.'
+        ].join(' ');
+        if (pendingSpinner) pendingSpinner.hidden = false;
+    }
+    function showOrderConfirmation(order, paymentStatus, items, instructions) {
         if (!confirmation || !order || (!order.order_id && !order.id)) return;
         const reference = confirmation.querySelector('[data-order-reference]');
         const payment = confirmation.querySelector('[data-order-payment-status]');
@@ -79,6 +99,7 @@
                     ? 'Payment was not confirmed. If money was deducted, contact the store with your order reference before trying again.'
                     : 'Your order has been received. Payment is not complete until confirmed by the provider. Check status for updates.';
         }
+        syncPendingPanel(paymentValue, instructions);
         confirmation.hidden = false;
         confirmation.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
@@ -447,6 +468,11 @@
             return;
         }
         busy = true; updateButton();
+        if (submitButton) {
+            submitButton.textContent = 'Starting secure M-Pesa payment…';
+            submitButton.setAttribute('aria-busy', 'true');
+        }
+        setMessage('Starting secure M-Pesa payment… Do not close this page.');
         const details = detail;
         try {
             const token = await ensureGuestAccessToken();
@@ -461,11 +487,11 @@
             }
             const orderItems = items.map(function (entry) { return { name: String(entry.product.name || 'Product'), quantity: entry.quantity }; });
             if (order.order_id && order.transaction_id) {
-                lastOrder = { order_id: order.order_id, transaction_id: order.transaction_id, guest_access_token: order.guest_access_token || token, items: orderItems, payment_status: order.payment_status || 'pending' };
+                lastOrder = { order_id: order.order_id, transaction_id: order.transaction_id, guest_access_token: order.guest_access_token || token, items: orderItems, payment_status: order.payment_status || 'pending', customer_instructions: result.customer_instructions || '' };
                 try { window.sessionStorage.setItem(statusKey, JSON.stringify(lastOrder)); } catch (_) {}
                 syncStatusButton(lastOrder.payment_status);
             }
-            if (order.order_id) showOrderConfirmation(order, null, orderItems);
+            if (order.order_id) showOrderConfirmation(order, order.payment_status || 'pending', orderItems, result.customer_instructions);
             if (order.order_id && api.commerce && typeof api.commerce.clearCart === 'function') api.commerce.clearCart();
             setMessage([result.message, result.customer_instructions].filter(Boolean).join(' ')
                 || 'Checkout request recorded. Payment is not complete until Paystack independently verifies it.');
@@ -476,15 +502,20 @@
             const order = error && error.checkoutPayload && error.checkoutPayload.order;
             if (order && order.order_id) {
                 const token = order.guest_access_token || '';
-                lastOrder = { order_id: order.order_id, transaction_id: order.transaction_id, guest_access_token: token, items: cartItems().map(function (entry) { return { name: String(entry.product.name || 'Product'), quantity: entry.quantity }; }), payment_status: order.payment_status || 'pending' };
+                lastOrder = { order_id: order.order_id, transaction_id: order.transaction_id, guest_access_token: token, items: cartItems().map(function (entry) { return { name: String(entry.product.name || 'Product'), quantity: entry.quantity }; }), payment_status: order.payment_status || 'pending', customer_instructions: '' };
                 try { window.sessionStorage.setItem(statusKey, JSON.stringify(lastOrder)); } catch (_) {}
                 syncStatusButton(lastOrder.payment_status);
-                showOrderConfirmation(order, null, lastOrder.items);
+                showOrderConfirmation(order, order.payment_status || 'pending', lastOrder.items, lastOrder.customer_instructions);
                 showError('The order was created, but payment needs checking. No successful payment is confirmed.');
                 await refreshStatus();
             } else showError(error && error.message ? error.message : 'Checkout could not be completed. No payment was confirmed.');
         } finally {
-            busy = false; updateButton();
+            busy = false;
+            if (submitButton) {
+                submitButton.textContent = submitLabel;
+                submitButton.removeAttribute('aria-busy');
+            }
+            updateButton();
         }
     }
     async function refreshStatus() {
@@ -507,7 +538,7 @@
             lastOrder.payment_status = payment.status || order.payment_status || lastOrder.payment_status || 'pending';
             try { window.sessionStorage.setItem(statusKey, JSON.stringify(lastOrder)); } catch (_) {}
             syncStatusButton(lastOrder.payment_status);
-            showOrderConfirmation(order, payment.status || order.payment_status, lastOrder.items);
+            showOrderConfirmation(order, payment.status || order.payment_status, lastOrder.items, lastOrder.customer_instructions);
             setMessage('Order ' + String(order.order_reference || '') + ': payment ' + customerStatus(payment.status || order.payment_status) + '; order progress ' + customerStatus(order.order_status) + '.');
             if (payment.mpesa_receipt) setMessage('Order ' + String(order.order_reference || '') + ': payment ' + customerStatus(payment.status || order.payment_status) + '; M-Pesa receipt ' + String(payment.mpesa_receipt) + '; order progress ' + customerStatus(order.order_status) + '.');
             if (payment.status === 'failed') {
