@@ -212,8 +212,9 @@
                             <input class="form-control" id="checkout-email" data-checkout-field="email" type="email" maxlength="320" autocomplete="email" placeholder="Enter email address" required>
                         </div>
                         <div class="col-md-6 form-group">
-                            <label for="checkout-phone">M-Pesa Mobile Number</label>
-                            <input class="form-control" id="checkout-phone" data-checkout-field="phone" type="tel" maxlength="24" inputmode="tel" autocomplete="tel" placeholder="07XXXXXXXX or 01XXXXXXXX" required>
+                            <label for="checkout-phone">M-Pesa phone number for payment</label>
+                            <input class="form-control" id="checkout-phone" data-checkout-field="phone" type="tel" maxlength="24" inputmode="tel" autocomplete="tel" placeholder="07XXXXXXXX or 01XXXXXXXX" aria-describedby="checkout-phone-help" required>
+                            <small id="checkout-phone-help" class="form-text text-muted">Use the phone that should receive the Paystack M-Pesa prompt.</small>
                         </div>
                         <div class="col-md-6 form-group">
                             <label for="checkout-address">Address Line 1</label>

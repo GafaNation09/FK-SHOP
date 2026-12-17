@@ -678,7 +678,7 @@ const renderedOrder = orderRenderer({
   customer_name: 'Test Customer', customer_telephone: '0700000000', customer_email: 'test@example.invalid',
   shipping_address: { address_line_1: '<script>unsafe</script> road', city: 'Nairobi', county: 'Nairobi County', country: 'KE', postal_code: '00100' },
   order_items: [{ product_name: 'Handmade Crochet Hat', quantity: 2, line_total_kes: 740 }],
-  payment_transactions: [{ provider: 'prowlpay', status: 'succeeded', amount_kes: 740, provider_reference: 'REF-TEST', mpesa_receipt: 'RCPT-TEST', created_at: '2026-01-01T10:01:00Z' }],
+  payment_transactions: [{ provider: 'paystack', status: 'succeeded', amount_kes: 740, provider_reference: 'REF-TEST', mpesa_receipt: 'RCPT-TEST', created_at: '2026-01-01T10:01:00Z' }],
   order_status_history: [{ previous_status: 'pending', new_status: 'in_production', created_at: '2026-01-01T10:02:00Z' }],
   admin_notes: 'Local test note'
 });

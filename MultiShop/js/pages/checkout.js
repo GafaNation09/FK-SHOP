@@ -184,6 +184,12 @@
         if (deliveryNode) deliveryNode.textContent = delivery === null ? 'Not configured' : money(delivery);
         if (totalNode) totalNode.textContent = delivery === null ? 'Unavailable' : money(subtotal + delivery);
     }
+    function normalizeKenyanMpesaPhone(value) {
+        if (typeof value !== 'string') return null;
+        let digits = value.trim().replace(/[\s()+-]/g, '');
+        if (digits.startsWith('0')) digits = '254' + digits.slice(1);
+        return /^254[17]\d{8}$/.test(digits) ? digits : null;
+    }
     function updateButton() {
         const canSubmit = Boolean(availability && availability.ready && cartItems().length && !busy);
         if (submitButton) {
@@ -460,6 +466,12 @@
         const items = cartItems();
         if (!items.length) { showError('Your cart is empty or contains products that cannot be purchased.'); return; }
         const detail = readForm();
+        const normalizedPhone = normalizeKenyanMpesaPhone(detail.phone);
+        if (!normalizedPhone) {
+            showError('Enter a valid Kenyan M-Pesa phone number, for example 07XXXXXXXX or 01XXXXXXXX.');
+            return;
+        }
+        detail.phone = normalizedPhone;
         if (!detail.customer_name || !detail.shipping_address.address_line_1 || !detail.shipping_address.city || !detail.shipping_address.county || detail.shipping_address.country !== 'KE') {
             showError('Enter the required customer and Kenya delivery details.'); return;
         }
