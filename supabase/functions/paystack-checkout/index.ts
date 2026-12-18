@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@^2.112.3'
 import { hmacSha256Hex, issueGuestToken, sha256Hex, trustedClientIp, verifyGuestToken } from './security.ts'
-import { MAX_KES_AMOUNT, PAYSTACK_API_ORIGIN, PAYSTACK_PROVIDER, normalizeKenyanMpesaPhone, paystackMpesaChargeAmountSubunits, paystackSubunitsMatchKes } from './payment-utils.ts'
+import { MAX_KES_AMOUNT, PAYSTACK_API_ORIGIN, PAYSTACK_PROVIDER, normalizeKenyaMpesaPhone, paystackMpesaChargeAmountSubunits, paystackSubunitsMatchKes } from './payment-utils.ts'
 
 const SITE_ORIGIN = 'https://knitcrochetbyfaith.co.ke'
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
@@ -236,7 +236,7 @@ Deno.serve(async (request: Request) => {
   if (!paystackReady(paystackKey, webhookSecret)) return json(503, { error: 'M-Pesa checkout is not currently available.' }, origin)
 
   const idempotencyKey = typeof input.idempotency_key === 'string' && UUID_RE.test(input.idempotency_key) ? input.idempotency_key : ''
-  const phone = normalizeKenyanMpesaPhone(input.phone)
+  const phone = normalizeKenyaMpesaPhone(input.phone)
   const name = cleanText(input.customer_name, 160)
   const email = cleanText(input.customer_email, 320).toLowerCase()
   const address = input.shipping_address && typeof input.shipping_address === 'object' && !Array.isArray(input.shipping_address) ? input.shipping_address : null

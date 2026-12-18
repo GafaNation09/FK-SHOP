@@ -2,11 +2,11 @@ export const PAYSTACK_PROVIDER = 'Paystack Kenya M-Pesa STK'
 export const PAYSTACK_API_ORIGIN = 'https://api.paystack.co'
 export const MAX_KES_AMOUNT = 150_000
 
-export function normalizeKenyanMpesaPhone(value: unknown): string | null {
+export function normalizeKenyaMpesaPhone(value: unknown): string | null {
   if (typeof value !== 'string') return null
-  let digits = value.trim().replace(/[\s()+-]/g, '')
+  let digits = value.trim().replace(/[^\d]/g, '')
   if (digits.startsWith('0')) digits = '254' + digits.slice(1)
-  return /^254[17]\d{8}$/.test(digits) ? digits : null
+  return /^254[17]\d{8}$/.test(digits) ? '+' + digits : null
 }
 
 /** Convert authoritative whole-KES order totals to Paystack's integer subunits. */

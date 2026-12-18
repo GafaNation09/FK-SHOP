@@ -1,7 +1,7 @@
 import {
   constantTimeHexEqual,
   hmacSha512Hex,
-  normalizeKenyanMpesaPhone,
+  normalizeKenyaMpesaPhone,
   paystackMpesaChargeAmountSubunits,
   paystackSubunitsMatchKes,
   verifyLegacyPaystackSignature,
@@ -12,11 +12,18 @@ const encoder = new TextEncoder()
 const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')
 
 Deno.test('normalizes Kenyan M-Pesa local and international number forms', () => {
-  for (const input of ['0712345678', '+254712345678', '254712345678', '01 2345 6789', '+254 112 345 678']) {
-    if (!normalizeKenyanMpesaPhone(input)) throw new Error('Expected valid Kenyan number: ' + input)
+  const expected = new Map([
+    ['0712345678', '+254712345678'],
+    ['+254712345678', '+254712345678'],
+    ['254712345678', '+254712345678'],
+    ['01 2345 6789', '+254123456789'],
+    ['+254 112 345 678', '+254112345678'],
+  ])
+  for (const [input, output] of expected) {
+    if (normalizeKenyaMpesaPhone(input) !== output) throw new Error('Unexpected normalized Kenyan number for: ' + input)
   }
   for (const input of ['070123456', '254612345678', '+255712345678', '07123456789', '']) {
-    if (normalizeKenyanMpesaPhone(input)) throw new Error('Expected invalid number: ' + input)
+    if (normalizeKenyaMpesaPhone(input)) throw new Error('Expected invalid number: ' + input)
   }
 })
 
