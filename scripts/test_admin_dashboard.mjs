@@ -694,5 +694,9 @@ assert.doesNotMatch(renderedOrder.textContent, /\{"address_line_1"/);
 assert.doesNotMatch(renderedOrder.textContent, /2026-01-01T10:/, 'timestamps must be formatted for administrators');
 assert.match(js, /update\(\{ order_status: select\.value \}\)[\s\S]*Payment status was not changed\./, 'fulfilment status updates must stay separate from verified payment state');
 assert.doesNotMatch(js, /JSON\.stringify\(order\.shipping_address\)/, 'admin order details must not expose raw delivery JSON');
+assert.match(js, /admin_archive_payment_transaction/, 'payment archival must use the audited database RPC');
+assert.match(js, /admin_cancel_abandoned_order/, 'abandoned-order cancellation must use the guarded database RPC');
+assert.match(js, /Awaiting reconciliation/, 'uncertain payment attempts must be visible to administrators');
+assert.match(html, /Include archived failed\/abandoned payment attempts/, 'archived payment records must remain reviewable');
 
 console.log('PASS: dashboard metrics/filters, SalesSync layout, accessible mobile navigation/table labels, safe gallery rendering, and product-photo upload/preflight/cleanup behavior');

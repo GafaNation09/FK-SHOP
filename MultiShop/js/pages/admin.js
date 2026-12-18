@@ -761,7 +761,7 @@
         }
 
         const transactions = Array.isArray(order.payment_transactions) ? order.payment_transactions : [];
-        const paymentSection = section('Payment activity · read only');
+        const paymentSection = section('Payment activity and audit state');
         const paymentList = document.createElement('div');
         if (!transactions.length) { const empty = document.createElement('p'); empty.className = 'text-muted mb-0'; empty.textContent = 'No payment transaction has been recorded.'; paymentList.appendChild(empty); }
         transactions.forEach(function (payment) {
@@ -777,9 +777,17 @@
             field(details, 'Payment status', humanizeStatus(payment.status));
             field(details, 'Amount', amountLabel(payment.amount_kes));
             field(details, 'Payment reference', payment.provider_reference);
+            field(details, 'Failure reason', payment.failure_reason);
+            field(details, 'Reconciliation', payment.reconciliation_required ? 'Awaiting reconciliation' : 'No reconciliation flag');
             field(details, 'M-Pesa receipt', payment.mpesa_receipt);
             field(details, 'Payment date', dateLabel(payment.created_at));
+            field(details, 'Record history', payment.archived_at ? 'Archived · ' + dateLabel(payment.archived_at) + ' · ' + (payment.archive_reason || 'Reason not recorded') : 'Active dashboard record');
             line.append(paymentHeading, details);
+            if (!payment.archived_at && ['failed', 'cancelled', 'revoked'].includes(String(payment.status || '').toLowerCase())) {
+                line.appendChild(makeButton('Archive failed attempt', 'archive-payment', payment.id, 'btn-outline-secondary'));
+            } else if (!payment.archived_at && ['pending', 'processing', 'requires_action'].includes(String(payment.status || '').toLowerCase()) && !payment.reconciliation_required) {
+                line.appendChild(makeButton('Archive if abandoned', 'archive-payment', payment.id, 'btn-outline-secondary'));
+            }
             paymentList.appendChild(line);
         });
         paymentSection.appendChild(paymentList);
@@ -805,6 +813,11 @@
         notes.value = order.admin_notes || ''; notes.setAttribute('data-order-notes', order.id);
         notesLabel.appendChild(notes); notesSection.appendChild(notesLabel);
         notesSection.appendChild(makeButton('Save notes', 'save-order-notes', order.id, 'btn-outline-dark'));
+        const age = Date.parse(order.created_at || '');
+        const cancellable = Number.isFinite(age) && Date.now() - age >= 24 * 60 * 60 * 1000
+            && !['paid', 'refunded', 'partially_refunded'].includes(String(order.payment_status || '').toLowerCase())
+            && !['cancelled', 'revoked', 'delivered'].includes(String(order.order_status || '').toLowerCase());
+        if (cancellable) notesSection.appendChild(makeButton('Cancel abandoned order', 'cancel-abandoned-order', order.id, 'btn-outline-danger'));
         return wrapper;
     }
 
@@ -813,7 +826,7 @@
         const body = document.querySelector('[data-orders-table]');
         if (shouldReset) { orderOffset = 0; if (body) body.replaceChildren(); }
         let query = client.from('orders')
-            .select('id,order_reference,user_id,order_status,payment_status,currency_code,subtotal_kes,delivery_fee_kes,total_kes,customer_name,customer_email,customer_telephone,shipping_address,admin_notes,created_at,order_items(id,product_name,quantity,line_total_kes),payment_transactions(id,provider,status,amount_kes,provider_reference,provider_transaction_id,mpesa_receipt,created_at),order_status_history(id,previous_status,new_status,created_at)')
+            .select('id,order_reference,user_id,order_status,payment_status,currency_code,subtotal_kes,delivery_fee_kes,total_kes,customer_name,customer_email,customer_telephone,shipping_address,admin_notes,created_at,order_items(id,product_name,quantity,line_total_kes),payment_transactions(id,provider,status,amount_kes,provider_reference,provider_transaction_id,mpesa_receipt,failure_reason,reconciliation_required,archived_at,archive_reason,created_at),order_status_history(id,previous_status,new_status,created_at)')
             .order('created_at', { ascending: false });
         const statusFilter = document.querySelector('[data-order-status-filter]')?.value || 'all';
         const paymentFilter = document.querySelector('[data-order-payment-filter]')?.value || 'all';
@@ -821,7 +834,9 @@
         else {
             if (statusFilter !== 'all') query = query.eq('order_status', statusFilter);
             if (paymentFilter === 'refunds') query = query.in('payment_status', ['refunded', 'partially_refunded']);
+            else if (paymentFilter === 'reconciliation') query = query.eq('payment_transactions.reconciliation_required', true);
             else if (paymentFilter !== 'all') query = query.eq('payment_status', paymentFilter);
+            if (!document.querySelector('[data-orders-include-archived]')?.checked) query = query.is('payment_transactions.archived_at', null);
             query = constrainByDateRange(query, getDashboardDateRange());
         }
         const { data, error } = await query.range(orderOffset, orderOffset + pageSize - 1);
@@ -856,7 +871,7 @@
         const detailRow = document.querySelector('[data-order-details-row="' + CSS.escape(orderId) + '"]');
         if (!detailRow || detailRow.hidden) return;
         const { data, error } = await client.from('orders')
-            .select('id,order_reference,user_id,order_status,payment_status,currency_code,subtotal_kes,delivery_fee_kes,total_kes,customer_name,customer_email,customer_telephone,shipping_address,admin_notes,created_at,order_items(id,product_name,quantity,line_total_kes),payment_transactions(id,provider,status,amount_kes,provider_reference,provider_transaction_id,mpesa_receipt,created_at),order_status_history(id,previous_status,new_status,created_at)')
+            .select('id,order_reference,user_id,order_status,payment_status,currency_code,subtotal_kes,delivery_fee_kes,total_kes,customer_name,customer_email,customer_telephone,shipping_address,admin_notes,created_at,order_items(id,product_name,quantity,line_total_kes),payment_transactions(id,provider,status,amount_kes,provider_reference,provider_transaction_id,mpesa_receipt,failure_reason,reconciliation_required,archived_at,archive_reason,created_at),order_status_history(id,previous_status,new_status,created_at)')
             .eq('id', orderId).maybeSingle();
         if (error) throw error;
         if (!data) throw new Error('The updated order could not be reloaded.');
@@ -883,6 +898,34 @@
         const { error } = await client.from('orders').update({ admin_notes: field.value.trim() }).eq('id', id);
         if (error) throw error;
         showStatus('Admin notes saved. Payment state was not changed.', 'success');
+    }
+    async function archivePayment(button) {
+        const id = button.getAttribute('data-id');
+        if (!id) throw new Error('The payment transaction reference is missing.');
+        const reason = window.prompt('Reason for archiving this failed or abandoned payment attempt:');
+        if (reason === null) return;
+        if (reason.trim().length < 3) throw new Error('Enter an archive reason of at least 3 characters.');
+        if (!window.confirm('Archive this payment attempt from the active dashboard? The financial record and audit evidence will be retained.')) return;
+        button.disabled = true;
+        const { data, error } = await client.rpc('admin_archive_payment_transaction', { p_transaction_id: id, p_reason: reason.trim() });
+        button.disabled = false;
+        if (error || data !== true) throw error || new Error('The payment attempt could not be archived.');
+        showStatus('Payment attempt archived from the active view. The financial record remains available for review.', 'success');
+        await loadOrders(true);
+    }
+    async function cancelAbandonedOrder(button) {
+        const id = button.getAttribute('data-id');
+        if (!id) throw new Error('The order reference is missing.');
+        const reason = window.prompt('Reason for cancelling this abandoned unpaid order:');
+        if (reason === null) return;
+        if (reason.trim().length < 3) throw new Error('Enter a cancellation reason of at least 3 characters.');
+        if (!window.confirm('Cancel this abandoned order? Any eligible pending payment attempts will be marked cancelled, while all records remain retained.')) return;
+        button.disabled = true;
+        const { data, error } = await client.rpc('admin_cancel_abandoned_order', { p_order_id: id, p_reason: reason.trim() });
+        button.disabled = false;
+        if (error || data !== true) throw error || new Error('The abandoned order could not be cancelled.');
+        showStatus('Abandoned order cancelled safely. Payment and audit records remain retained.', 'success');
+        await loadOrders(true);
     }
 
     function getDashboardDateRange() {
@@ -2212,6 +2255,10 @@
             orderIdFilter = '';
             try { await loadOrders(true); } catch (error) { showStatus(error.message || 'Filtered orders could not be loaded.', 'error'); }
         });
+        document.querySelector('[data-orders-include-archived]')?.addEventListener('change', async function () {
+            orderIdFilter = '';
+            try { await loadOrders(true); } catch (error) { showStatus(error.message || 'Payment records could not be loaded.', 'error'); }
+        });
         const refreshOverview = async function () {
             try {
                 orderIdFilter = '';
@@ -2248,6 +2295,8 @@
             try {
                 if (action === 'save-order-status') await saveOrderStatus(button);
                 else if (action === 'save-order-notes') await saveOrderNotes(button);
+                else if (action === 'archive-payment') await archivePayment(button);
+                else if (action === 'cancel-abandoned-order') await cancelAbandonedOrder(button);
             } catch (error) { showStatus(error.message || 'Order details could not be updated.', 'error'); }
         });
 
