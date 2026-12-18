@@ -25,8 +25,32 @@
     const accountMenuToggle = document.querySelector('[data-account-menu-toggle]');
     const notificationShortcut = document.querySelector('[data-account-notifications-open]');
     const accountFeatureImage = document.querySelector('[data-account-feature-image]');
+    const dashboardName = document.querySelector('[data-account-name]');
+    const dashboardOrders = document.querySelector('[data-account-metric="orders"]');
+    const dashboardUnpaid = document.querySelector('[data-account-metric="unpaid"]');
+    const dashboardNotifications = document.querySelector('[data-account-metric="notifications"]');
+    const dashboardAddress = document.querySelector('[data-account-metric="address"]');
+    const mobileName = document.querySelector('[data-account-mobile-name]');
+    const mobileEmail = document.querySelector('[data-account-mobile-email]');
+    const mobilePhone = document.querySelector('[data-account-mobile-phone]');
+    const mobileAvatar = document.querySelector('[data-account-avatar]');
+    const referenceName = document.querySelector('[data-account-reference-name]');
+    const referenceNameSecondary = document.querySelector('[data-account-reference-name-secondary]');
+    const referenceEmail = document.querySelector('[data-account-reference-email]');
+    const referencePhone = document.querySelector('[data-account-reference-phone]');
+    const referencePhoneRow = document.querySelector('[data-account-reference-phone-row]');
+    const referencePhoneRowTwo = document.querySelector('[data-account-reference-phone-row-two]');
+    const referenceEmailRow = document.querySelector('[data-account-reference-email-row]');
+    const referenceInitials = document.querySelector('[data-account-reference-initials]');
+    const referenceAddress = document.querySelector('[data-reference-address]');
+    const referenceOrders = document.querySelector('[data-reference-orders]');
+    const referenceOrdersCount = document.querySelector('[data-reference-orders-count]');
+    const referenceSettings = document.querySelector('[data-reference-settings]');
+    const referenceDashboard = document.querySelector('[data-reference-dashboard]');
+    const referenceDashboardLink = document.querySelector('[data-reference-dashboard-link]');
+    const referenceOrderRows = document.querySelector('[data-reference-order-rows]');
     const PAGE_SIZE = 25;
-    const ORDER_COLUMNS = 'id,order_reference,order_status,payment_status,currency_code,subtotal_kes,delivery_fee_kes,total_kes,shipping_address,created_at,order_items(id,product_id,product_name,product_slug,photo_url,quantity,unit_price_kes,line_total_kes,selected_options),payment_transactions(id,status,amount_kes,provider,provider_reference,provider_transaction_id,mpesa_receipt,created_at,updated_at),order_status_history(id,previous_status,new_status,created_at)';
+    const ORDER_COLUMNS = 'id,order_reference,order_status,payment_status,currency_code,subtotal_kes,delivery_fee_kes,total_kes,customer_name,customer_email,customer_telephone,shipping_address,created_at,order_items(id,product_id,product_name,product_slug,photo_url,quantity,unit_price_kes,line_total_kes,selected_options),payment_transactions(id,status,amount_kes,provider,provider_reference,provider_transaction_id,mpesa_receipt,created_at,updated_at),order_status_history(id,previous_status,new_status,created_at)';
     const sectionNames = ['personal', 'orders', 'address', 'payment', 'password', 'notifications'];
     let supabase = null;
     let activeUser = null;
@@ -110,6 +134,10 @@
         return labels[String(value || '').trim().toLowerCase()] || 'Status being checked';
     }
 
+    function setDashboardMetric(target, value) {
+        if (target) target.textContent = value === null || value === undefined ? '—' : String(value);
+    }
+
     function setNotificationCount(count) {
         if (!notificationCounts || !notificationCounts.length) return;
         const unread = Number.isSafeInteger(Number(count)) ? Math.max(0, Number(count)) : 0;
@@ -118,6 +146,7 @@
             badge.hidden = unread === 0;
             badge.setAttribute('aria-label', unread + ' unread notification' + (unread === 1 ? '' : 's'));
         });
+        setDashboardMetric(dashboardNotifications, unread);
     }
 
     async function loadAccountNotifications() {
@@ -126,6 +155,10 @@
             notificationList.replaceChildren();
             notificationStatus.textContent = 'Sign in to view notifications for your account.';
             setNotificationCount(0);
+            setDashboardMetric(dashboardOrders, null);
+            setDashboardMetric(dashboardUnpaid, null);
+            setDashboardMetric(dashboardNotifications, 0);
+            if (dashboardName) dashboardName.textContent = '';
             if (notificationDeleteAll) notificationDeleteAll.disabled = true;
             return;
         }
@@ -330,6 +363,76 @@
         return timeline;
     }
 
+    function paidReceiptTransaction(order) {
+        if (!order || String(order.payment_status || '').toLowerCase() !== 'paid') return null;
+        const payments = Array.isArray(order.payment_transactions) ? order.payment_transactions : [];
+        return payments.find(function (payment) {
+            return payment && String(payment.status || '').toLowerCase() === 'paid' &&
+                Boolean(String(payment.provider_transaction_id || '').trim() || String(payment.mpesa_receipt || '').trim());
+        }) || null;
+    }
+
+    function latestPayment(order) {
+        const payments = Array.isArray(order && order.payment_transactions) ? order.payment_transactions.slice() : [];
+        payments.sort(function (a, b) { return new Date(b && (b.created_at || b.updated_at) || 0).getTime() - new Date(a && (a.created_at || a.updated_at) || 0).getTime(); });
+        return payments[0] || null;
+    }
+
+    function retryEligible(order) {
+        const orderPayment = String(order && order.payment_status || '').toLowerCase();
+        const attemptStatus = String(latestPayment(order) && latestPayment(order).status || '').toLowerCase();
+        return Boolean(order && order.id && ['failed', 'cancelled'].includes(orderPayment) &&
+            ['failed', 'cancelled'].includes(attemptStatus) &&
+            !['cancelled', 'revoked', 'delivered'].includes(String(order.order_status || '').toLowerCase()));
+    }
+
+    function retryIdempotencyKey() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+        if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+            const bytes = new Uint8Array(16); window.crypto.getRandomValues(bytes);
+            bytes[6] = (bytes[6] & 15) | 64; bytes[8] = (bytes[8] & 63) | 128;
+            return Array.from(bytes).map(function (byte, index) { return ([4, 6, 8, 10].includes(index) ? '-' : '') + byte.toString(16).padStart(2, '0'); }).join('');
+        }
+        return String(Date.now()) + '-retry';
+    }
+
+    async function invokeRetry(order) {
+        if (!supabase || !supabase.functions || !retryEligible(order)) throw new Error('This order is not eligible for payment retry.');
+        const address = order.shipping_address && typeof order.shipping_address === 'object' && !Array.isArray(order.shipping_address) ? order.shipping_address : null;
+        const items = Array.isArray(order.order_items) ? order.order_items.map(function (item) {
+            const payload = { product_id: item.product_id, quantity: Number(item.quantity) };
+            if (item.selected_options && typeof item.selected_options === 'object' && !Array.isArray(item.selected_options)) payload.selected_options = item.selected_options;
+            return payload;
+        }).filter(function (item) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(item.product_id || '')) && Number.isInteger(item.quantity) && item.quantity > 0; }) : [];
+        if (!address || !order.customer_name || !order.customer_email || !order.customer_telephone || !items.length) throw new Error('The saved order details are incomplete. Please contact the store for help with this payment.');
+        const result = await supabase.functions.invoke('paystack-checkout', { body: {
+            action: 'retry', order_id: order.id, idempotency_key: retryIdempotencyKey(),
+            phone: order.customer_telephone, customer_name: order.customer_name, customer_email: order.customer_email,
+            shipping_address: address, items: items
+        }});
+        if (!result || result.error) {
+            const context = result && result.error && result.error.context;
+            if (context && typeof context.json === 'function') { const payload = await context.json().catch(function () { return null; }); if (payload && payload.error) throw new Error(payload.error); }
+            throw new Error('Payment retry could not be started. No new payment attempt was confirmed.');
+        }
+        return result.data || {};
+    }
+
+    async function retryOrder(order, button, retryStatus) {
+        if (!retryEligible(order) || !button || button.disabled) return;
+        button.disabled = true; button.setAttribute('aria-busy', 'true');
+        status(retryStatus, 'Submitting a new payment attempt…', 'muted');
+        try {
+            const response = await invokeRetry(order);
+            status(retryStatus, response.message || 'Payment retry accepted. The new payment attempt is pending confirmation.', 'success');
+            await openOrder(order.id, activeUser, loadVersion);
+            if (orderDetail) orderDetail.appendChild(node('p', response.message || 'Payment retry accepted. The new payment attempt is pending confirmation. Check this order again for the provider result.', 'small text-success mt-3'));
+        } catch (error) {
+            status(retryStatus, errorText(error), 'error');
+            button.disabled = false; button.removeAttribute('aria-busy');
+        }
+    }
+
     function renderOrderDetails(order) {
         if (!orderDetail) return;
         orderDetail.replaceChildren();
@@ -344,6 +447,13 @@
         back.type = 'button';
         back.setAttribute('data-order-back', 'true');
         back.addEventListener('click', function () { orderDetail.hidden = true; updateOrderLink(''); });
+        const paidPayment = paidReceiptTransaction(order);
+        if (paidPayment) {
+            const receipt = node('a', 'View verified receipt', 'btn btn-sm btn-primary mb-3 ml-2');
+            receipt.href = 'receipt.html?order=' + encodeURIComponent(String(order.id || order.order_reference || ''));
+            receipt.setAttribute('rel', 'nofollow');
+            header.appendChild(receipt);
+        }
         orderDetail.append(header, back);
 
         const progress = node('section', null, 'kcbf-order-detail-section');
@@ -419,6 +529,15 @@
             appendLabelValue(block, 'Last recorded', dateText(payment.updated_at || payment.created_at));
             paymentSection.appendChild(block);
         });
+        if (retryEligible(order)) {
+            const retryButton = node('button', 'Retry payment', 'btn btn-primary mt-2');
+            retryButton.type = 'button';
+            retryButton.setAttribute('data-order-retry', String(order.id));
+            const retryStatus = node('p', 'The previous payment attempt failed or was cancelled. This reuses the existing order and does not create another order.', 'small text-muted mt-2 mb-0');
+            retryStatus.setAttribute('role', 'status'); retryStatus.setAttribute('aria-live', 'polite');
+            retryButton.addEventListener('click', function () { retryOrder(order, retryButton, retryStatus); });
+            paymentSection.append(retryButton, retryStatus);
+        }
         orderDetail.appendChild(paymentSection);
     }
 
@@ -448,6 +567,25 @@
         }
     }
 
+    function renderReferenceOrderRows(orders) {
+        if (!referenceOrderRows) return;
+        referenceOrderRows.replaceChildren();
+        if (!orders.length) {
+            const empty = document.createElement('tr');
+            const cell = document.createElement('td'); cell.colSpan = 6; cell.textContent = 'No orders have been placed from this account yet.'; empty.appendChild(cell); referenceOrderRows.appendChild(empty); return;
+        }
+        orders.slice(0, 5).forEach(function (order) {
+            const row = document.createElement('tr');
+            const itemNames = Array.isArray(order.order_items) && order.order_items.length ? order.order_items.map(function (item) { return item.product_name || 'Item'; }).join(', ') : 'Order items';
+            const status = String(order.payment_status || order.order_status || 'pending').toLowerCase();
+            const values = [order.order_reference || order.id, dateText(order.created_at), money(order.total_kes, order.currency_code || 'KES'), humanizeStatus(order.payment_status || 'Pending'), humanizeStatus(order.order_status || 'Processing')];
+            values.forEach(function (value, index) { const cell = document.createElement('td'); cell.textContent = index === 0 ? String(value) : value; if (index === 3) { const badge = document.createElement('span'); badge.className = 'ref-status' + (status.includes('pending') || status.includes('failed') || status.includes('cancel') ? ' pending' : ''); badge.textContent = String(value); cell.replaceChildren(badge); } row.appendChild(cell); });
+            const action = document.createElement('td'); const button = document.createElement('button'); button.type = 'button'; button.className = 'ref-action'; button.textContent = 'View Details'; button.addEventListener('click', function () { openOrder(order.id, activeUser, loadVersion); }); action.appendChild(button); row.appendChild(action); referenceOrderRows.appendChild(row);
+            row.title = itemNames;
+        });
+        if (referenceOrdersCount) referenceOrdersCount.textContent = '(' + orders.length + ')';
+    }
+
     async function loadOrders(user, version, append) {
         if (!orderRegion || !supabase || !user || ordersLoading) return;
         ordersLoading = true;
@@ -468,6 +606,16 @@
             if (result.error) throw result.error;
             if (version !== loadVersion || !activeUser || activeUser.id !== user.id) return;
             const orders = Array.isArray(result.data) ? result.data : [];
+            if (!append) renderReferenceOrderRows(orders);
+            if (!append) {
+                setDashboardMetric(dashboardOrders, orders.length);
+                setDashboardMetric(dashboardUnpaid, orders.filter(function (order) { return !['paid', 'succeeded', 'completed'].includes(String(order.payment_status || '').toLowerCase()); }).length);
+                if (referenceOrders) referenceOrders.textContent = String(orders.length);
+                const spent = orders.filter(function (order) { return ['paid', 'succeeded', 'completed'].includes(String(order.payment_status || '').toLowerCase()); }).reduce(function (sum, order) { return sum + Number(order.total_kes || 0); }, 0);
+                const spentNode = document.querySelector('[data-reference-spent]'); if (spentNode) spentNode.textContent = money(spent, 'KES');
+            } else if (dashboardOrders) {
+                setDashboardMetric(dashboardOrders, Number(dashboardOrders.textContent) + orders.length);
+            }
             if (!append) orderRegion.replaceChildren();
             if (!orders.length && !append) orderRegion.appendChild(node('p', 'No orders have been placed from this account yet.', 'text-muted mb-0'));
             orders.forEach(function (order) { orderRegion.appendChild(renderOrderCard(order)); });
@@ -562,9 +710,30 @@
             if (profileResult.error) throw profileResult.error;
             if (version !== loadVersion) return;
             const profile = profileResult.data || {};
-            if (nameInput) nameInput.value = profile.full_name || (activeUser.user_metadata && activeUser.user_metadata.full_name) || '';
+            const fullName = profile.full_name || (activeUser.user_metadata && activeUser.user_metadata.full_name) || '';
+            if (nameInput) nameInput.value = fullName;
+            if (dashboardName) dashboardName.textContent = fullName ? ' ' + fullName.split(/\s+/)[0] : '';
             if (telephoneInput) telephoneInput.value = profile.telephone || '';
+            if (mobileName) mobileName.textContent = fullName || 'Knit&Crochet customer';
+            if (mobileEmail) mobileEmail.textContent = activeUser.email || '';
+            if (mobilePhone) mobilePhone.textContent = profile.telephone || 'M-Pesa number not added';
+            if (mobileAvatar) mobileAvatar.textContent = (fullName || activeUser.email || 'K').trim().charAt(0).toUpperCase();
+            const displayName = fullName || 'Knit&Crochet customer';
+            if (referenceName) referenceName.textContent = displayName.split(/\s+/)[0];
+            if (referenceNameSecondary) referenceNameSecondary.textContent = displayName;
+            if (referenceEmail) referenceEmail.textContent = activeUser.email || '';
+            if (referenceEmailRow) referenceEmailRow.textContent = activeUser.email || 'Not available';
+            if (referencePhone) referencePhone.textContent = profile.telephone || 'M-Pesa number not added';
+            if (referencePhoneRow) referencePhoneRow.textContent = profile.telephone || 'Not added';
+            if (referencePhoneRowTwo) referencePhoneRowTwo.textContent = profile.telephone || 'Not added';
+            if (referenceInitials) referenceInitials.textContent = displayName.split(/\s+/).map(function (part) { return part.charAt(0); }).join('').slice(0, 2).toUpperCase();
+            if (referenceAddress) referenceAddress.textContent = profile.checkout_shipping_address ? '1' : '0';
+            const requestedSection = new URLSearchParams(window.location.search || '').get('section');
+            if (referenceSettings) referenceSettings.hidden = requestedSection !== 'settings';
+            if (referenceDashboard) referenceDashboard.hidden = requestedSection === 'settings';
+            referenceDashboardLink?.addEventListener('click', function () { window.location.href = 'account.html'; });
             fillAddress(profile.checkout_shipping_address || null);
+            setDashboardMetric(dashboardAddress, profile.checkout_shipping_address ? 1 : 0);
             status(profileStatus, 'Your details are ready.', 'success');
             status(addressStatus, profile.checkout_shipping_address ? 'Your saved delivery address is ready to edit.' : 'Add a delivery address to reuse it at checkout.', 'info');
             const params = new URLSearchParams(window.location.search || '');

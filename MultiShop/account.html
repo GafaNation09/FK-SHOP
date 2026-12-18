@@ -17,6 +17,7 @@
     <link href="css/style.min.css" rel="stylesheet">
     <link href="css/brand-foundation.css" rel="stylesheet">
     <link href="css/auth-admin.css" rel="stylesheet">
+    <link href="css/account-dashboard.css" rel="stylesheet">
     <link rel="canonical" href="https://knitcrochetbyfaith.co.ke/multishop/account.html">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Customer Account | Knit&amp;Crochet by Faith">
@@ -32,18 +33,15 @@
 <meta name="twitter:description" content="Sign in or create a customer account for Knit&amp;Crochet by Faith.">
 </head>
 <body>
-    <header class="container-fluid bg-light py-3 px-xl-5">
-        <div class="d-flex align-items-center justify-content-between flex-wrap">
-            <a href="index.html" class="text-decoration-none kcbf-brand-mark" aria-label="Knit&Crochet by Faith home"><img class="kcbf-brand-logo" src="img/knit-crochet-by-faith-logo.png" width="1536" height="1024" alt="Knit&amp;Crochet by Faith logo" decoding="async"></a>
-            <nav aria-label="Account navigation" class="d-flex align-items-center flex-wrap">
-                <a class="btn btn-sm btn-outline-dark mr-2" href="https://knitcrochetbyfaith.co.ke/multishop/shop.html">Shop</a>
-                <a class="btn btn-sm btn-outline-dark" href="https://knitcrochetbyfaith.co.ke/">Home</a>
-                <a class="btn btn-sm btn-outline-dark ml-2" href="https://knitcrochetbyfaith.co.ke/#about">About</a>
-                <a class="btn btn-sm btn-outline-dark ml-2" href="https://knitcrochetbyfaith.co.ke/multishop/contact.html">Contact</a>
-                <a class="btn btn-sm btn-outline-dark ml-2" href="https://knitcrochetbyfaith.co.ke/multishop/faq.html">FAQ</a>
-                <button class="btn btn-sm btn-outline-dark ml-2" type="button" data-auth-signout hidden>Sign out</button>
-            </nav>
+    <header class="kcbf-original-header">
+        <div class="container-fluid">
+            <div class="row bg-secondary py-1 px-xl-5">
+                <div class="col-lg-6 d-none d-lg-block"><nav class="d-inline-flex align-items-center h-100" aria-label="Company links"><a class="text-body mr-3" href="https://knitcrochetbyfaith.co.ke/#about">About</a><a class="text-body mr-3" href="contact.html">Contact</a><a class="text-body mr-3" href="help.html">Help</a><a class="text-body mr-3" href="faq.html">FAQs</a></nav></div>
+                <div class="col-lg-6 text-center text-lg-right"><div class="d-inline-flex align-items-center"><div class="btn-group"><button type="button" class="btn btn-sm btn-light dropdown-toggle" data-toggle="dropdown">My Account</button><div class="dropdown-menu dropdown-menu-right"><a class="dropdown-item" href="account.html">My profile</a><button class="dropdown-item" type="button" data-auth-signout hidden>Sign out</button></div></div><div class="btn-group mx-2"><button type="button" class="btn btn-sm btn-light dropdown-toggle">KES</button></div><a href="wishlist.html" class="btn px-0 ml-2" aria-label="View favourites"><i class="fas fa-heart text-primary"></i><span class="badge text-secondary border border-secondary rounded-circle" data-wishlist-count>0</span></a><a href="cart.html" class="btn px-0 ml-2 kcbf-header-cart" aria-label="View shopping cart"><i class="fas fa-shopping-cart text-primary"></i><span class="badge kcbf-cart-count" data-cart-count>0</span></a></div></div>
+            </div>
+            <div class="row align-items-center bg-light py-3 px-xl-5 d-none d-lg-flex"><div class="col-lg-4"><a href="index.html" class="text-decoration-none kcbf-brand-mark"><img class="kcbf-brand-logo" src="img/knit-crochet-by-faith-logo.png" width="1536" height="1024" alt="Knit&amp;Crochet by Faith logo" decoding="async"></a></div><div class="col-lg-4"><form action="shop.html" method="get"><div class="input-group"><input type="search" class="form-control" name="q" placeholder="Search crochet products" aria-label="Search crochet products"><div class="input-group-append"><button class="input-group-text bg-transparent text-primary" type="submit" aria-label="Search"><i class="fa fa-search"></i></button></div></div></form></div><div class="col-lg-4 text-right"><p class="m-0">Customer Service</p><h5 class="m-0"><a href="contact.html">Contact us for orders</a></h5></div></div>
         </div>
+        <div class="container-fluid bg-dark mb-30"><div class="row px-xl-5"><div class="col-lg-3 d-none d-lg-block"><a class="btn d-flex align-items-center justify-content-between bg-primary w-100" href="shop.html" style="height:65px;padding:0 30px"><h6 class="text-dark m-0"><i class="fa fa-bars mr-2"></i>Categories</h6><i class="fa fa-angle-down text-dark"></i></a></div><div class="col-lg-9"><nav class="navbar navbar-expand-lg bg-dark navbar-dark py-3 py-lg-0 px-0" aria-label="Primary navigation"><a href="index.html" class="d-block d-lg-none kcbf-brand-mark kcbf-brand-mark--mobile"><img class="kcbf-brand-logo" src="img/knit-crochet-by-faith-logo.png" alt="Knit&amp;Crochet by Faith logo"></a><button type="button" class="navbar-toggler" data-toggle="collapse" data-target="#accountNavbarCollapse" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button><div class="collapse navbar-collapse" id="accountNavbarCollapse"><div class="navbar-nav mr-auto py-0"><a href="index.html" class="nav-item nav-link">Home</a><a href="shop.html" class="nav-item nav-link">Shop</a><a href="cart.html" class="nav-item nav-link">Shopping Cart</a><a href="checkout.html" class="nav-item nav-link">Checkout</a><a href="contact.html" class="nav-item nav-link">Contact</a></div></div></nav></div></div></div>
     </header>
 
     <main class="container-fluid kcbf-account-main py-5">
@@ -76,6 +74,67 @@
                 </nav>
             </aside>
             <div class="kcbf-account-content">
+                <section class="kcbf-reference-shell" data-auth-session hidden>
+                    <div class="kcbf-reference-dashboard" data-reference-dashboard>
+                        <div class="kcbf-reference-welcome">
+                            <div><p class="kcbf-reference-kicker">MY ACCOUNT</p><h1>Welcome back, <span data-account-reference-name>Customer</span>! <span aria-hidden="true">✿</span></h1><p>Manage your orders, account details and more from here.</p></div>
+                            <img src="img/carousel-3.jpg" alt="Handmade crochet flowers and yarn" loading="lazy">
+                        </div>
+                        <section class="kcbf-mobile-reference-profile"><div class="kcbf-mobile-reference-avatar" data-account-reference-initials>KC</div><div><strong data-account-reference-name-secondary>Customer</strong><small data-account-reference-email>customer@example.com</small><small data-account-reference-phone>M-Pesa number not added</small></div><div class="kcbf-mobile-reference-chips"><a href="wishlist.html">Wishlist (<span data-reference-wishlist>0</span>)</a><a href="shop.html">Recently Viewed</a><a href="account.html?section=settings">Saved Address (<span data-reference-address>0</span>)</a><a href="account.html?section=settings" aria-label="Account settings"><i class="fas fa-cog"></i></a></div></section>
+                        <section class="kcbf-mobile-reference-status"><header><strong>My Orders</strong><button type="button" data-account-section="orders">View All (<span data-reference-orders-count>—</span>)</button></header><div><span><i class="far fa-credit-card"></i><b>0</b><small>Unpaid / Retry</small></span><span><i class="fas fa-box"></i><b>0</b><small>To Process</small></span><span><i class="fas fa-spinner"></i><b>0</b><small>Processing</small></span><span><i class="fas fa-truck"></i><b>0</b><small>Shipped</small></span><span><i class="fas fa-cube"></i><b>0</b><small>Delivered</small></span></div></section>
+                        <section class="kcbf-mobile-reference-unpaid"><strong>Recent Unpaid Order</strong><p>Payment status and retry options will appear here when an order needs attention.</p><button type="button" data-account-section="orders"><i class="fas fa-sync"></i> Retry M-Pesa Payment</button><button type="button" data-account-section="orders">View Details</button></section>
+                        <section class="kcbf-mobile-reference-services"><h2>My Services</h2><div><a href="account.html?section=orders"><i class="far fa-file-alt"></i>My Receipts &amp; Invoices</a><a href="account.html?section=address"><i class="fas fa-map-marker-alt"></i>Saved Addresses</a><a href="contact.html"><i class="fab fa-whatsapp"></i>Customer Support</a><a href="faq.html"><i class="far fa-question-circle"></i>Help &amp; FAQs</a></div></section>
+                        <div class="kcbf-reference-summary" aria-label="Account summary">
+                            <button type="button" data-account-section="orders"><i class="fas fa-shopping-bag"></i><span><small>Total Orders</small><strong data-reference-orders>—</strong><em>View Orders →</em></span></button>
+                            <button type="button" data-account-section="orders"><i class="far fa-credit-card"></i><span><small>Total Spent</small><strong data-reference-spent>—</strong><em>View Details →</em></span></button>
+                            <a href="wishlist.html"><i class="fas fa-heart"></i><span><small>Wishlist Items</small><strong data-reference-wishlist>0</strong><em>View Wishlist →</em></span></a>
+                            <button type="button" data-account-section="address"><i class="fas fa-map-marker-alt"></i><span><small>Saved Addresses</small><strong data-reference-address>—</strong><em>Manage →</em></span></button>
+                        </div>
+                        <section class="kcbf-reference-orders" aria-labelledby="reference-orders-title"><header><h2 id="reference-orders-title"><i class="fas fa-shopping-cart"></i> Recent Orders</h2><button type="button" data-account-section="orders">View All Orders →</button></header><div class="kcbf-reference-tabs"><button class="active" type="button">All Orders <span data-reference-orders-count>—</span></button><button type="button">Pending</button><button type="button">Processing</button><button type="button">Delivered</button><button type="button">Cancelled</button></div><div class="table-responsive"><table><thead><tr><th>Order Reference</th><th>Date</th><th>Total</th><th>Payment Status</th><th>Order Progress</th><th>Action</th></tr></thead><tbody data-reference-order-rows><tr><td colspan="6">Loading your recent orders…</td></tr></tbody></table></div></section>
+                        <section class="kcbf-reference-recommendations" aria-labelledby="reference-recommendations-title"><header><h2 id="reference-recommendations-title"><i class="fas fa-star"></i> Recommended for You</h2><a href="shop.html">Shop More →</a></header><div class="kcbf-reference-products"><a href="shop.html"><img src="img/carousel-1.jpg" alt="Crochet handbag"><strong>Crochet Handbag</strong><span>KES 1,500</span><b>Add to Cart</b></a><a href="shop.html"><img src="img/carousel-2.jpg" alt="Handmade crochet piece"><strong>Handmade Crochet</strong><span>KES 850</span><b>Add to Cart</b></a><a href="shop.html"><img src="img/carousel-3.jpg" alt="Crochet flowers"><strong>Crochet Flowers</strong><span>KES 350</span><b>Add to Cart</b></a><a href="shop.html"><img src="img/carousel-1.jpg" alt="Crochet accessories"><strong>Crochet Accessories</strong><span>KES 600</span><b>Add to Cart</b></a></div></section>
+                    </div>
+                    <div class="kcbf-reference-settings" data-reference-settings hidden>
+                        <p class="kcbf-reference-breadcrumb">Home&nbsp; / &nbsp;My Account&nbsp; / &nbsp;Settings</p><h1>Account Settings</h1><button class="kcbf-reference-back" type="button" data-reference-dashboard-link>← Back to Dashboard</button>
+                        <div class="kcbf-reference-identity"><span data-account-reference-initials>KC</span><div><strong data-account-reference-name-secondary>Customer</strong><small data-account-reference-email>customer@example.com</small><small data-account-reference-phone></small></div></div>
+                        <div class="kcbf-settings-group"><h2>Personal Information</h2><button type="button" data-account-section="personal"><i class="fas fa-phone"></i><span><b>Phone Number</b><small data-account-reference-phone-row>Not added</small><em>›</em></span></button><button type="button" data-account-section="personal"><i class="far fa-envelope"></i><span><b>Email Address</b><small data-account-reference-email-row>—</small><em>›</em></span></button><button type="button" data-account-section="personal"><i class="fab fa-whatsapp"></i><span><b>WhatsApp Contact</b><small data-account-reference-phone-row-two>Not added</small><em>›</em></span></button></div>
+                        <div class="kcbf-settings-group"><h2>Security &amp; Notifications</h2><button type="button" data-account-section="password"><i class="fas fa-lock"></i><span><b>Modify Password</b><small>Change account password</small><em>›</em></span></button><button type="button" data-account-section="notifications"><i class="far fa-bell"></i><span><b>Notification &amp; Message Settings</b><small>Email &amp; M-Pesa SMS alerts</small><em>›</em></span></button></div>
+                        <div class="kcbf-settings-group"><h2>Preferences &amp; About</h2><a href="index.html"><i class="fas fa-globe"></i><span><b>Select Country</b><small>Kenya (KES)</small><em>›</em></span></a><a href="index.html#about"><i class="far fa-info-circle"></i><span><b>About Knit &amp; Crochet by Faith</b><small>Store story &amp; craftsmanship</small><em>›</em></span></a></div>
+                        <div class="kcbf-settings-group"><h2>Account Actions</h2><button class="danger" type="button"><i class="far fa-trash-alt"></i><span><b>Close Account</b><small>Delete profile and personal data</small><em>›</em></span></button><button type="button" data-auth-signout><i class="fas fa-sign-out-alt"></i><span><b>Logout</b><small>Sign out of this device</small><em>›</em></span></button></div>
+                    </div>
+                </section>
+                <section class="kcbf-mobile-profile" data-auth-session hidden aria-label="Customer profile summary">
+                    <div class="kcbf-mobile-avatar" data-account-avatar aria-hidden="true">K</div>
+                    <div class="kcbf-mobile-profile-copy"><strong data-account-mobile-name>Customer</strong><span data-account-mobile-email>Signed-in customer</span><span data-account-mobile-phone></span></div>
+                    <a class="kcbf-mobile-settings" href="account.html?section=personal" aria-label="Open account settings"><i class="fas fa-cog"></i></a>
+                    <div class="kcbf-mobile-shortcuts"><a href="wishlist.html"><i class="fas fa-heart"></i>Wishlist <span data-wishlist-count>0</span></a><a href="shop.html"><i class="fas fa-history"></i>Recently viewed</a><a href="account.html?section=address"><i class="fas fa-map-marker-alt"></i>Saved address</a></div>
+                </section>
+                <section class="kcbf-dashboard-intro" data-auth-session hidden aria-labelledby="account-dashboard-title">
+                    <div class="kcbf-dashboard-welcome">
+                        <p class="kcbf-dashboard-kicker">MY ACCOUNT</p>
+                        <h1 id="account-dashboard-title">Welcome back<span data-account-name></span></h1>
+                        <p>Manage your orders, profile and delivery preferences in one place.</p>
+                    </div>
+                    <div class="kcbf-dashboard-mark" aria-hidden="true"><i class="fas fa-heart"></i></div>
+                </section>
+                <section class="kcbf-dashboard-metrics" data-auth-session hidden aria-label="Account overview">
+                    <button class="kcbf-dashboard-metric" type="button" data-account-section="orders">
+                        <span class="kcbf-dashboard-metric-icon"><i class="fas fa-shopping-bag" aria-hidden="true"></i></span>
+                        <span><strong data-account-metric="orders">—</strong><small>Orders placed</small></span>
+                    </button>
+                    <button class="kcbf-dashboard-metric" type="button" data-account-section="orders">
+                        <span class="kcbf-dashboard-metric-icon kcbf-dashboard-metric-icon--warm"><i class="fas fa-clock" aria-hidden="true"></i></span>
+                        <span><strong data-account-metric="unpaid">—</strong><small>Awaiting payment</small></span>
+                    </button>
+                    <button class="kcbf-dashboard-metric" type="button" data-account-section="notifications">
+                        <span class="kcbf-dashboard-metric-icon kcbf-dashboard-metric-icon--soft"><i class="far fa-bell" aria-hidden="true"></i></span>
+                        <span><strong data-account-metric="notifications">—</strong><small>Unread updates</small></span>
+                    </button>
+                    <button class="kcbf-dashboard-metric" type="button" data-account-section="address">
+                        <span class="kcbf-dashboard-metric-icon"><i class="fas fa-map-marker-alt" aria-hidden="true"></i></span>
+                        <span><strong data-account-metric="address">—</strong><small>Saved address</small></span>
+                    </button>
+                </section>
+                <section class="kcbf-mobile-services" data-auth-session hidden aria-label="Account services"><a href="account.html?section=orders"><i class="far fa-file-alt"></i><span>My receipts</span></a><a href="account.html?section=address"><i class="fas fa-map-marker-alt"></i><span>Saved addresses</span></a><a href="contact.html"><i class="fab fa-whatsapp"></i><span>Customer support</span></a><a href="faq.html"><i class="far fa-question-circle"></i><span>Help &amp; FAQs</span></a></section>
                 <div class="kcbf-account-heading mb-4">
                     <div class="kcbf-account-heading-copy">
                         <p class="text-primary text-uppercase font-weight-bold mb-2">Knit&amp;Crochet by Faith</p>
@@ -227,18 +286,7 @@
         </div>
     </main>
 
-    <footer class="container text-center small text-muted pb-4">
-        <nav aria-label="Site footer" class="d-flex justify-content-center flex-wrap">
-            <a class="text-secondary mx-2" href="https://knitcrochetbyfaith.co.ke/">Home</a>
-            <a class="text-secondary mx-2" href="https://knitcrochetbyfaith.co.ke/multishop/shop.html">Shop</a>
-            <a class="text-secondary mx-2" href="https://knitcrochetbyfaith.co.ke/#about">About</a>
-            <a class="text-secondary mx-2" href="https://knitcrochetbyfaith.co.ke/multishop/contact.html">Contact</a>
-            <a class="text-secondary mx-2" href="https://knitcrochetbyfaith.co.ke/multishop/faq.html">FAQ</a>
-
-            <a class="text-secondary mx-2" href="https://knitcrochetbyfaith.co.ke/multishop/privacy.html">Privacy Policy</a>
-            <a class="text-secondary mx-2" href="https://knitcrochetbyfaith.co.ke/multishop/terms.html">Terms of Service</a>
-        </nav>
-    </footer>
+    <footer class="kcbf-reference-footer"><div><h2>GET IN TOUCH</h2><p>Thoughtful crochet creations, handcrafted with care.</p><p>⌖ Loresho &amp; Nairobi CBD, Nairobi</p><p>✉ knitcrochetbyfaith@gmail.com</p></div><div><h2>QUICK SHOP</h2><a href="index.html">› Home</a><a href="shop.html">› Our Shop</a><a href="cart.html">› Shopping Cart</a><a href="checkout.html">› Checkout</a><a href="contact.html">› Contact Us</a><a href="faq.html">› FAQs</a></div><div><h2>CUSTOMER SUPPORT</h2><a href="help.html">› Help</a><a href="faq.html">› FAQs</a><a href="privacy.html">› Privacy Policy</a><a href="terms.html">› Terms of Service</a></div><div><h2>NEWSLETTER</h2><p>Newsletter signup is not connected yet; no subscription information is collected.</p><div class="kcbf-footer-newsletter"><input placeholder="Your Email Address" aria-label="Your Email Address"><button type="button">Sign Up</button></div><h2>FOLLOW US</h2><span>♪ &nbsp; f &nbsp; in &nbsp; ◎</span></div><small>© Knit&amp;Crochet by Faith. All Rights Reserved.</small></footer>
 
     <script src="js/backend.js"></script>
     <script src="js/pages/account.js"></script>

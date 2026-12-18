@@ -83,6 +83,7 @@
         const showSession = Boolean(signedIn && !inRecoveryFlow);
         if (guestCard) guestCard.hidden = showSession;
         if (sessionCard) sessionCard.hidden = !showSession;
+        document.querySelectorAll('[data-auth-session]').forEach(function (surface) { surface.hidden = !showSession; });
         if (accountNavigation) accountNavigation.hidden = !showSession;
         if (document.body && document.body.classList) document.body.classList.toggle('kcbf-account--signed-in', showSession);
         if (guestCopy) guestCopy.hidden = Boolean(signedIn);

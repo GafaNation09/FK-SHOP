@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Paid order receipt | Knit&Crochet by Faith">
+    <title>Receipt | Knit&Crochet by Faith</title>
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.10.0/css/all.min.css" rel="stylesheet">
+    <link href="lib/animate/animate.min.css" rel="stylesheet">
+    <link href="css/style.min.css" rel="stylesheet">
+    <link href="css/brand-foundation.css" rel="stylesheet">
+    <link href="css/receipt.css" rel="stylesheet">
+</head>
+<body>
+    <header class="receipt-site-header">
+        <div class="receipt-utility"><button>My Account⌄</button><button>KES⌄</button><span><i class="fas fa-heart"></i> 1</span><span><i class="fas fa-shopping-cart"></i> 2</span></div>
+        <div class="receipt-brand-row"><a href="index.html" class="text-decoration-none kcbf-brand-mark" aria-label="Knit&Crochet by Faith home"><img class="kcbf-brand-logo" src="img/knit-crochet-by-faith-logo.png" width="1536" height="1024" alt="Knit&amp;Crochet by Faith logo" decoding="async"></a><button class="receipt-menu" type="button" aria-label="Open navigation"><i class="fas fa-bars"></i></button></div>
+    </header>
+
+    <main class="container receipt-page py-5">
+        <p class="receipt-breadcrumb">Home&nbsp; / &nbsp;My Account&nbsp; / &nbsp;Receipts</p><h1 class="receipt-page-title">Payment Receipt</h1><a class="receipt-back-link no-print" href="account.html?section=orders">← Back to Receipts</a><div class="receipt-status alert alert-info" data-receipt-status role="status" aria-live="polite">Checking your receipt…</div>
+        <article class="receipt-paper" data-receipt-paper hidden>
+            <div class="receipt-store-identity"><img src="img/knit-crochet-by-faith-logo.png" alt="Knit&amp;Crochet by Faith logo"><div><strong>Knit &amp; Crochet by Faith</strong><small>Loresho, Nairobi, Kenya</small></div></div>
+            <div class="receipt-heading">
+                <div>
+                    <p class="receipt-eyebrow">Knit&amp;Crochet by Faith</p>
+                    <h1>OFFICIAL PAYMENT RECEIPT</h1>
+                    <p class="text-muted mb-0">Thank you for choosing a handmade piece.</p>
+                </div>
+                <div class="receipt-paid-mark" aria-label="Payment paid and verified by Paystack"><i class="fas fa-check-circle" aria-hidden="true"></i><span>PAID · VERIFIED BY PAYSTACK</span></div>
+            </div>
+            <div class="receipt-actions no-print">
+                <button class="btn btn-primary mr-2 mb-2" type="button" data-receipt-download><i class="fas fa-file-download mr-1" aria-hidden="true"></i>Download PDF</button>
+                <button class="btn btn-outline-primary mr-2 mb-2" type="button" data-receipt-print><i class="fas fa-print mr-1" aria-hidden="true"></i>Print receipt</button>
+                <a class="btn btn-outline-secondary mb-2" href="account.html?section=orders">Back to Receipts</a>
+            </div>
+            <section class="receipt-meta-grid" aria-label="Receipt details">
+                <div><span>Order</span><strong data-receipt-order-reference></strong></div>
+                <div><span>Order date</span><strong data-receipt-order-date></strong></div>
+                <div><span>Customer</span><strong data-receipt-customer-name></strong></div>
+                <div><span>Email</span><strong data-receipt-customer-email></strong></div>
+                <div><span>Telephone</span><strong data-receipt-customer-telephone></strong></div>
+            </section>
+            <section class="receipt-section">
+                <h2>Items</h2>
+                <div class="table-responsive">
+                    <table class="table receipt-items-table">
+                        <thead><tr><th scope="col">Product</th><th scope="col" class="text-center">Qty</th><th scope="col" class="text-right">Unit price</th><th scope="col" class="text-right">Amount</th></tr></thead>
+                        <tbody data-receipt-items></tbody>
+                    </table>
+                </div>
+            </section>
+            <div class="receipt-two-column">
+                <section class="receipt-section">
+                    <h2>Delivery address</h2>
+                    <div data-receipt-address></div>
+                </section>
+                <section class="receipt-section">
+                    <h2>Payment</h2>
+                    <div data-receipt-payment></div>
+                </section>
+            </div>
+            <section class="receipt-totals" aria-label="Order totals">
+                <div><span>Product subtotal</span><strong data-receipt-subtotal></strong></div>
+                <div><span>Delivery fee</span><strong data-receipt-delivery></strong></div>
+                <div class="receipt-grand-total"><span>Total paid</span><strong data-receipt-total></strong></div>
+            </section>
+            <p class="receipt-note">This receipt reflects the paid order and payment transaction recorded for your account.</p>
+        </article>
+    </main>
+
+    <footer class="receipt-footer"><div><h2>GET IN TOUCH</h2><p>Thoughtful crochet creations, handcrafted with care.</p><p><i class="fas fa-map-marker-alt"></i> Loresho &amp; Nairobi CBD, Nairobi</p><p><i class="fas fa-envelope"></i> knitcrochetbyfaith@gmail.com</p></div><div><h2>QUICK SHOP</h2><a href="index.html">› Home</a><a href="shop.html">› Our Shop</a><a href="cart.html">› Shopping Cart</a><a href="checkout.html">› Checkout</a><a href="contact.html">› Contact Us</a></div><div><h2>CUSTOMER SUPPORT</h2><a href="help.html">› Help</a><a href="faq.html">› FAQs</a><a href="privacy.html">› Privacy Policy</a><a href="terms.html">› Terms of Service</a></div><div><h2>NEWSLETTER</h2><p>Newsletter signup is not connected yet; no subscription information is collected.</p><div class="receipt-newsletter"><input placeholder="Your Email Address" aria-label="Your Email Address"><button type="button">Sign Up</button></div><h2>FOLLOW US</h2><span class="receipt-social">♪ &nbsp; f &nbsp; in &nbsp; ◎</span></div><small class="receipt-copyright">© Knit&amp;Crochet by Faith. All Rights Reserved.</small></footer>
+    <script src="js/backend.js"></script>
+    <script src="js/pages/receipt.js"></script>
+</body>
+</html>
