@@ -82,7 +82,7 @@
                         </div>
                         <section class="kcbf-mobile-reference-profile"><div class="kcbf-mobile-reference-avatar" data-account-reference-initials>KC</div><div><strong data-account-reference-name-secondary>Customer</strong><small data-account-reference-email>customer@example.com</small><small data-account-reference-phone>M-Pesa number not added</small></div><div class="kcbf-mobile-reference-chips"><a href="wishlist.html">Wishlist (<span data-reference-wishlist>0</span>)</a><a href="shop.html">Recently Viewed</a><a href="account.html?section=settings">Saved Address (<span data-reference-address>0</span>)</a><a href="account.html?section=settings" aria-label="Account settings"><i class="fas fa-cog"></i></a></div></section>
                         <section class="kcbf-mobile-reference-status"><header><strong>My Orders</strong><button type="button" data-account-section="orders">View All (<span data-reference-orders-count>—</span>)</button></header><div><span><i class="far fa-credit-card"></i><b>0</b><small>Unpaid / Retry</small></span><span><i class="fas fa-box"></i><b>0</b><small>To Process</small></span><span><i class="fas fa-spinner"></i><b>0</b><small>Processing</small></span><span><i class="fas fa-truck"></i><b>0</b><small>Shipped</small></span><span><i class="fas fa-cube"></i><b>0</b><small>Delivered</small></span></div></section>
-                        <section class="kcbf-mobile-reference-unpaid"><strong>Recent Unpaid Order</strong><p>Payment status and retry options will appear here when an order needs attention.</p><button type="button" data-account-section="orders"><i class="fas fa-sync"></i> Retry M-Pesa Payment</button><button type="button" data-account-section="orders">View Details</button></section>
+                        <section class="kcbf-mobile-reference-unpaid" data-mobile-unpaid aria-live="polite" hidden><strong>Recent Unpaid Order</strong><p data-mobile-unpaid-message>Checking your recent orders…</p><div data-mobile-unpaid-actions></div></section>
                         <section class="kcbf-mobile-reference-services"><h2>My Services</h2><div><a href="account.html?section=orders"><i class="far fa-file-alt"></i>My Receipts &amp; Invoices</a><a href="account.html?section=address"><i class="fas fa-map-marker-alt"></i>Saved Addresses</a><a href="contact.html"><i class="fab fa-whatsapp"></i>Customer Support</a><a href="faq.html"><i class="far fa-question-circle"></i>Help &amp; FAQs</a></div></section>
                         <div class="kcbf-reference-summary" aria-label="Account summary">
                             <button type="button" data-account-section="orders"><i class="fas fa-shopping-bag"></i><span><small>Total Orders</small><strong data-reference-orders>—</strong><em>View Orders →</em></span></button>
@@ -91,7 +91,7 @@
                             <button type="button" data-account-section="address"><i class="fas fa-map-marker-alt"></i><span><small>Saved Addresses</small><strong data-reference-address>—</strong><em>Manage →</em></span></button>
                         </div>
                         <section class="kcbf-reference-orders" aria-labelledby="reference-orders-title"><header><h2 id="reference-orders-title"><i class="fas fa-shopping-cart"></i> Recent Orders</h2><button type="button" data-account-section="orders">View All Orders →</button></header><div class="kcbf-reference-tabs"><button class="active" type="button">All Orders <span data-reference-orders-count>—</span></button><button type="button">Pending</button><button type="button">Processing</button><button type="button">Delivered</button><button type="button">Cancelled</button></div><div class="table-responsive"><table><thead><tr><th>Order Reference</th><th>Date</th><th>Total</th><th>Payment Status</th><th>Order Progress</th><th>Action</th></tr></thead><tbody data-reference-order-rows><tr><td colspan="6">Loading your recent orders…</td></tr></tbody></table></div></section>
-                        <section class="kcbf-reference-recommendations" aria-labelledby="reference-recommendations-title"><header><h2 id="reference-recommendations-title"><i class="fas fa-star"></i> Recommended for You</h2><a href="shop.html">Shop More →</a></header><div class="kcbf-reference-products"><a href="shop.html"><img src="img/carousel-1.jpg" alt="Crochet handbag"><strong>Crochet Handbag</strong><span>KES 1,500</span><b>Add to Cart</b></a><a href="shop.html"><img src="img/carousel-2.jpg" alt="Handmade crochet piece"><strong>Handmade Crochet</strong><span>KES 850</span><b>Add to Cart</b></a><a href="shop.html"><img src="img/carousel-3.jpg" alt="Crochet flowers"><strong>Crochet Flowers</strong><span>KES 350</span><b>Add to Cart</b></a><a href="shop.html"><img src="img/carousel-1.jpg" alt="Crochet accessories"><strong>Crochet Accessories</strong><span>KES 600</span><b>Add to Cart</b></a></div></section>
+                        <section class="kcbf-reference-recommendations" aria-labelledby="reference-recommendations-title"><header><h2 id="reference-recommendations-title"><i class="fas fa-star"></i> Recommended for You</h2><a href="shop.html">Shop More →</a></header><div class="kcbf-reference-products" data-account-recommendations aria-live="polite"><p class="kcbf-recommendations-state">Loading published products…</p></div></section>
                     </div>
                     <div class="kcbf-reference-settings" data-reference-settings hidden>
                         <p class="kcbf-reference-breadcrumb">Home&nbsp; / &nbsp;My Account&nbsp; / &nbsp;Settings</p><h1>Account Settings</h1><button class="kcbf-reference-back" type="button" data-reference-dashboard-link>← Back to Dashboard</button>
@@ -286,10 +286,92 @@
         </div>
     </main>
 
-    <footer class="kcbf-reference-footer"><div><h2>GET IN TOUCH</h2><p>Thoughtful crochet creations, handcrafted with care.</p><p>⌖ Loresho &amp; Nairobi CBD, Nairobi</p><p>✉ knitcrochetbyfaith@gmail.com</p></div><div><h2>QUICK SHOP</h2><a href="index.html">› Home</a><a href="shop.html">› Our Shop</a><a href="cart.html">› Shopping Cart</a><a href="checkout.html">› Checkout</a><a href="contact.html">› Contact Us</a><a href="faq.html">› FAQs</a></div><div><h2>CUSTOMER SUPPORT</h2><a href="help.html">› Help</a><a href="faq.html">› FAQs</a><a href="privacy.html">› Privacy Policy</a><a href="terms.html">› Terms of Service</a></div><div><h2>NEWSLETTER</h2><p>Newsletter signup is not connected yet; no subscription information is collected.</p><div class="kcbf-footer-newsletter"><input placeholder="Your Email Address" aria-label="Your Email Address"><button type="button">Sign Up</button></div><h2>FOLLOW US</h2><span>♪ &nbsp; f &nbsp; in &nbsp; ◎</span></div><small>© Knit&amp;Crochet by Faith. All Rights Reserved.</small></footer>
+    <footer>
+    <!-- Footer Start -->
+    <div class="container-fluid bg-dark text-secondary mt-5 pt-5">
+        <div class="row px-xl-5 pt-5">
+            <div class="col-lg-4 col-md-12 mb-5 pr-3 pr-xl-5">
+                <h5 class="text-secondary text-uppercase mb-4">Get In Touch</h5>
+                <p class="mb-4" id="about" data-business-setting="brand.description">Discover unique crochet creations, thoughtful gifts and personalised pieces made to bring creativity into everyday life.</p>
+                <p class="mb-2"><i class="fa fa-map-marker-alt text-primary mr-3"></i><span data-business-field="physicalAddress">Loresho &amp; Nairobi CBD, Nairobi</span></p>
+                <p class="mb-2"><i class="fa fa-envelope text-primary mr-3"></i><a href="mailto:knitcrochetbyfaith@gmail.com" data-business-field="email">knitcrochetbyfaith@gmail.com</a></p>
+                <p class="mb-0"><i class="fa fa-phone-alt text-primary mr-3"></i><a class="text-secondary kcbf-phone-link" href="tel:+254186030515" data-business-phone-link><span data-business-field="telephone" data-placeholder>0186 030515</span></a></p>
+            </div>
+            <div class="col-lg-8 col-md-12">
+                <div class="row">
+                    <div class="col-md-4 mb-5">
+                        <h5 class="text-secondary text-uppercase mb-4">Quick Shop</h5>
+                        <nav class="d-flex flex-column justify-content-start" aria-label="Footer quick links">
+                            <a class="text-secondary mb-2" href="https://knitcrochetbyfaith.co.ke/"><i class="fa fa-angle-right mr-2"></i>Home</a>
+                            <a class="text-secondary mb-2" href="https://knitcrochetbyfaith.co.ke/multishop/shop.html"><i class="fa fa-angle-right mr-2"></i>Our Shop</a>
+                            <a class="text-secondary mb-2" href="https://knitcrochetbyfaith.co.ke/#about">About Us</a>
+                            <a class="text-secondary mb-2" href="https://knitcrochetbyfaith.co.ke/multishop/cart.html"><i class="fa fa-angle-right mr-2"></i>Shopping Cart</a>
+                            <a class="text-secondary mb-2" href="https://knitcrochetbyfaith.co.ke/multishop/checkout.html"><i class="fa fa-angle-right mr-2"></i>Checkout</a>
+                            <a class="text-secondary mb-2" href="https://knitcrochetbyfaith.co.ke/multishop/contact.html"><i class="fa fa-angle-right mr-2"></i>Contact Us</a>
+                            <a class="text-secondary mb-2" href="https://knitcrochetbyfaith.co.ke/multishop/help.html"><i class="fa fa-angle-right mr-2"></i>Help</a>
+                            <a class="text-secondary" href="https://knitcrochetbyfaith.co.ke/multishop/faq.html"><i class="fa fa-angle-right mr-2"></i>FAQs</a>
+                        </nav>
+                    </div>
+                    <div class="col-md-4 mb-5">
+                        <h5 class="text-secondary text-uppercase mb-4">Customer Support</h5>
+                        <nav class="d-flex flex-column justify-content-start" aria-label="Footer quick links">
+                            <a class="text-secondary mb-2" href="https://knitcrochetbyfaith.co.ke/"><i class="fa fa-angle-right mr-2"></i>Home</a>
+                            <a class="text-secondary mb-2" href="https://knitcrochetbyfaith.co.ke/multishop/shop.html"><i class="fa fa-angle-right mr-2"></i>Our Shop</a>
+                            <a class="text-secondary mb-2" href="https://knitcrochetbyfaith.co.ke/#about">About Us</a>
+                            <a class="text-secondary mb-2" href="https://knitcrochetbyfaith.co.ke/multishop/cart.html"><i class="fa fa-angle-right mr-2"></i>Shopping Cart</a>
+                            <a class="text-secondary mb-2" href="https://knitcrochetbyfaith.co.ke/multishop/checkout.html"><i class="fa fa-angle-right mr-2"></i>Checkout</a>
+                            <a class="text-secondary mb-2" href="https://knitcrochetbyfaith.co.ke/multishop/contact.html"><i class="fa fa-angle-right mr-2"></i>Contact Us</a>
+                            <a class="text-secondary mb-2" href="https://knitcrochetbyfaith.co.ke/multishop/help.html"><i class="fa fa-angle-right mr-2"></i>Help</a>
+                            <a class="text-secondary" href="https://knitcrochetbyfaith.co.ke/multishop/faq.html"><i class="fa fa-angle-right mr-2"></i>FAQs</a>
+
+                            <a class="text-secondary mb-2" href="https://knitcrochetbyfaith.co.ke/multishop/privacy.html"><i class="fa fa-angle-right mr-2" aria-hidden="true"></i>Privacy Policy</a>
+                            <a class="text-secondary" href="https://knitcrochetbyfaith.co.ke/multishop/terms.html"><i class="fa fa-angle-right mr-2" aria-hidden="true"></i>Terms of Service</a>
+                        </nav>
+                    </div>
+                    <div class="col-md-4 mb-5">
+                        <h5 class="text-secondary text-uppercase mb-4">Newsletter</h5>
+                        <p>Newsletter signup is not connected yet; no subscription information is collected.</p>
+                        <form action="#" data-not-connected-form="Newsletter signup is not connected yet. No address was saved.">
+                            <div class="input-group">
+                                <input type="email" class="form-control" name="newsletter-email" placeholder="Your Email Address" aria-label="Your email address">
+                                <div class="input-group-append">
+                                    <button class="btn btn-primary" type="submit">Sign Up</button>
+                                </div>
+                            </div>
+                            <p class="small mt-2 mb-0" data-form-status role="status" aria-live="polite" hidden></p>
+                        </form>
+                        <h6 class="text-secondary text-uppercase mt-4 mb-3">Follow Us</h6><p class="small"></p>
+                        <div class="d-flex kcbf-social-controls">
+                            <a class="btn btn-square mr-2" href="https://www.tiktok.com/@knitandcrochetbyfaith" target="_blank" rel="noopener noreferrer" aria-label="Follow Knit&amp;Crochet by Faith on TikTok"><svg class="kcbf-tiktok-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16.7 3c.4 2.1 1.6 3.5 3.8 3.7v3.4a9.3 9.3 0 0 1-3.8-1.1v6.8a6.7 6.7 0 1 1-6.7-6.7c.4 0 .8 0 1.2.1v3.5a3.2 3.2 0 1 0 2.1 3V3h3.4Z" fill="#25f4ee" transform="translate(-0.45 0.15)"/><path d="M16.7 3c.4 2.1 1.6 3.5 3.8 3.7v3.4a9.3 9.3 0 0 1-3.8-1.1v6.8a6.7 6.7 0 1 1-6.7-6.7c.4 0 .8 0 1.2.1v3.5a3.2 3.2 0 1 0 2.1 3V3h3.4Z" fill="#fe2c55" transform="translate(0.45 -0.15)"/><path d="M16.7 3c.4 2.1 1.6 3.5 3.8 3.7v3.4a9.3 9.3 0 0 1-3.8-1.1v6.8a6.7 6.7 0 1 1-6.7-6.7c.4 0 .8 0 1.2.1v3.5a3.2 3.2 0 1 0 2.1 3V3h3.4Z" fill="currentColor"/></svg></a>
+                            <span class="btn btn-primary btn-square mr-2" role="img" aria-label="Facebook profile not configured"><i class="fab fa-facebook-f" aria-hidden="true"></i></span>
+                            <span class="btn btn-primary btn-square mr-2" role="img" aria-label="LinkedIn profile not configured"><i class="fab fa-linkedin-in" aria-hidden="true"></i></span>
+                            <a class="btn btn-primary btn-square" href="https://www.instagram.com/knit_crochetbyfaith/" target="_blank" rel="noopener noreferrer" aria-label="Follow Knit&amp;Crochet by Faith on Instagram"><i class="fab fa-instagram" aria-hidden="true"></i></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row border-top mx-xl-5 py-4" style="border-color: rgba(256, 256, 256, .1) !important;">
+            <div class="col-md-6 px-xl-0">
+                <p class="mb-md-0 text-center text-md-left text-secondary">
+                    &copy; <a class="text-primary" href="https://knitcrochetbyfaith.co.ke/">Knit&amp;Crochet by Faith</a>. All Rights Reserved.
+                    Designed by <span class="text-primary">Knit&amp;Crotchet Media</span>
+                </p>
+            </div>
+
+        </div>
+    </div>
+    <div class="container-fluid text-center pb-2">
+        <a class="small text-secondary" href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">Exchange-rate estimates by ExchangeRate-API</a>
+    </div>
+    <!-- Footer End -->
+    </footer>
 
     <script src="js/backend.js"></script>
     <script src="js/pages/account.js"></script>
+    <script src="js/storefront-data.js"></script>
+    <script src="js/pages/site-settings.js"></script>
+    <script src="js/pages/commerce.js"></script>
     <script src="js/pages/customer-account.js"></script>
 </body>
 </html>

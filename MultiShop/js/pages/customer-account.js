@@ -45,10 +45,16 @@
     const referenceAddress = document.querySelector('[data-reference-address]');
     const referenceOrders = document.querySelector('[data-reference-orders]');
     const referenceOrdersCount = document.querySelector('[data-reference-orders-count]');
+    const referenceShell = document.querySelector('.kcbf-reference-shell');
+    const profileCard = document.querySelector('#profile[data-auth-session]');
     const referenceSettings = document.querySelector('[data-reference-settings]');
     const referenceDashboard = document.querySelector('[data-reference-dashboard]');
     const referenceDashboardLink = document.querySelector('[data-reference-dashboard-link]');
     const referenceOrderRows = document.querySelector('[data-reference-order-rows]');
+    const recommendationMount = document.querySelector('[data-account-recommendations]');
+    const mobileUnpaid = document.querySelector('[data-mobile-unpaid]');
+    const mobileUnpaidMessage = document.querySelector('[data-mobile-unpaid-message]');
+    const mobileUnpaidActions = document.querySelector('[data-mobile-unpaid-actions]');
     const PAGE_SIZE = 25;
     const ORDER_COLUMNS = 'id,order_reference,order_status,payment_status,currency_code,subtotal_kes,delivery_fee_kes,total_kes,customer_name,customer_email,customer_telephone,shipping_address,created_at,order_items(id,product_id,product_name,product_slug,photo_url,quantity,unit_price_kes,line_total_kes,selected_options),payment_transactions(id,status,amount_kes,provider,provider_reference,provider_transaction_id,mpesa_receipt,created_at,updated_at),order_status_history(id,previous_status,new_status,created_at)';
     const sectionNames = ['personal', 'orders', 'address', 'payment', 'password', 'notifications'];
@@ -58,6 +64,7 @@
     let orderOffset = 0;
     let ordersLoading = false;
     let orderButtonsEnabled = true;
+    let latestOrders = [];
 
     function setAccountMenuOpen(open) {
         if (!accountNavigation || !accountMenuToggle) return;
@@ -224,15 +231,20 @@
     }
 
     function selectSection(name) {
+        const settings = String(name || '').toLowerCase() === 'settings';
         const selected = sectionNames.indexOf(name) >= 0 ? name : 'personal';
         document.querySelectorAll('[data-account-navigation] [data-account-section]').forEach(function (button) {
-            const active = button.getAttribute('data-account-section') === selected;
+            const active = !settings && button.getAttribute('data-account-section') === selected;
             button.classList.toggle('active', active);
             button.setAttribute('aria-selected', String(active));
         });
         document.querySelectorAll('[data-account-panel]').forEach(function (panel) {
-            panel.hidden = panel.getAttribute('data-account-panel') !== selected;
+            panel.hidden = settings || panel.getAttribute('data-account-panel') !== selected;
         });
+        if (referenceSettings) referenceSettings.hidden = !settings;
+        if (referenceDashboard) referenceDashboard.hidden = settings;
+        if (referenceShell) referenceShell.hidden = !settings && sectionNames.indexOf(name) >= 0;
+        if (profileCard) profileCard.hidden = settings || sectionNames.indexOf(name) < 0;
         setAccountMenuOpen(false);
         if (selected === 'notifications') loadAccountNotifications();
     }
@@ -586,6 +598,49 @@
         if (referenceOrdersCount) referenceOrdersCount.textContent = '(' + orders.length + ')';
     }
 
+    function renderRecommendations() {
+        if (!recommendationMount) return;
+        const data = api.data || {};
+        const products = Array.isArray(data.products) ? data.products.filter(function (product) {
+            if (!product || String(product.status || '').toLowerCase() !== 'published') return false;
+            if (typeof api.isPublished === 'function' && !api.isPublished(product)) return false;
+            return true;
+        }).slice(0, 4) : [];
+        recommendationMount.replaceChildren();
+        if (!products.length) {
+            recommendationMount.appendChild(node('p', api.dataError ? 'Recommendations are unavailable right now. Please visit the shop to browse published products.' : 'No published products are available right now.', 'kcbf-recommendations-state'));
+            return;
+        }
+        products.forEach(function (product) {
+            const card = node('a', null, 'kcbf-live-product-card');
+            card.href = typeof api.productUrl === 'function' ? api.productUrl(product) : 'shop.html';
+            card.setAttribute('aria-label', 'View ' + String(product.name || 'product'));
+            const images = Array.isArray(product.images) ? product.images : [];
+            const image = images.find(function (item) { return item && (item.isMain || item.is_main); }) || images[0];
+            const imageUrl = typeof api.safeImageUrl === 'function' ? api.safeImageUrl(image && (image.url || image.image_url) || image || '') : '';
+            if (imageUrl) { const img = node('img'); img.src = imageUrl; img.alt = String(product.name || 'Published product'); img.loading = 'lazy'; img.decoding = 'async'; card.appendChild(img); }
+            card.appendChild(node('strong', product.name || 'Published product'));
+            card.appendChild(node('span', typeof api.formatKes === 'function' ? api.formatKes(product.priceKes) : money(product.priceKes, 'KES')));
+            if (api.commerce && typeof api.commerce.canAddToCart === 'function' && api.commerce.canAddToCart(product)) {
+                const add = node('button', 'Add to Cart', 'kcbf-live-product-add'); add.type = 'button'; add.setAttribute('data-commerce-action', 'cart'); add.setAttribute('data-product-id', String(product.id || product.slug || '')); add.addEventListener('click', function (event) { event.preventDefault(); event.stopPropagation(); }); card.appendChild(add);
+            } else card.appendChild(node('small', 'View product details', 'kcbf-live-product-add kcbf-live-product-add--disabled'));
+            recommendationMount.appendChild(card);
+        });
+    }
+
+    function renderMobileUnpaid(orders) {
+        if (!mobileUnpaid) return;
+        const order = (orders || []).find(function (item) { return item && !['paid','succeeded','completed'].includes(String(item.payment_status || '').toLowerCase()) && !['cancelled','revoked','delivered'].includes(String(item.order_status || '').toLowerCase()); });
+        mobileUnpaid.hidden = !order;
+        if (!order) return;
+        const payment = latestPayment(order);
+        const paymentStatus = String(order.payment_status || '').toLowerCase();
+        const pending = ['pending','processing','requires_action','initiated'].includes(paymentStatus) || ['pending','processing','requires_action','initiated'].includes(String(payment && payment.status || '').toLowerCase());
+        mobileUnpaidMessage.textContent = pending ? 'This order is awaiting M-Pesa confirmation. We will not start another charge while the current attempt is pending.' : retryEligible(order) ? 'The previous payment failed or was cancelled. Open the order to retry securely without creating another order.' : 'This order is not currently payable. Open the order for the latest payment and order status.';
+        mobileUnpaidActions.replaceChildren();
+        const details = node('button', pending ? 'View payment status' : retryEligible(order) ? 'View details & retry' : 'View order details', ''); details.type='button'; details.addEventListener('click', function(){ openOrder(order.id, activeUser, loadVersion); }); mobileUnpaidActions.appendChild(details);
+    }
+
     async function loadOrders(user, version, append) {
         if (!orderRegion || !supabase || !user || ordersLoading) return;
         ordersLoading = true;
@@ -606,7 +661,7 @@
             if (result.error) throw result.error;
             if (version !== loadVersion || !activeUser || activeUser.id !== user.id) return;
             const orders = Array.isArray(result.data) ? result.data : [];
-            if (!append) renderReferenceOrderRows(orders);
+            if (!append) { latestOrders = orders; renderReferenceOrderRows(orders); renderMobileUnpaid(orders); }
             if (!append) {
                 setDashboardMetric(dashboardOrders, orders.length);
                 setDashboardMetric(dashboardUnpaid, orders.filter(function (order) { return !['paid', 'succeeded', 'completed'].includes(String(order.payment_status || '').toLowerCase()); }).length);
@@ -691,6 +746,8 @@
             status(profileStatus, 'Sign in to view and update your account details.', 'info');
             status(addressStatus, 'Sign in to manage your saved delivery address.', 'info');
             status(passwordStatus, 'Sign in to change your password.', 'info');
+            latestOrders = [];
+            if (mobileUnpaid) mobileUnpaid.hidden = true;
             if (orderRegion) orderRegion.replaceChildren(node('p', 'Sign in to view your order history.', 'text-muted mb-0'));
             if (orderDetail) { orderDetail.replaceChildren(); orderDetail.hidden = true; }
             if (orderMore) orderMore.hidden = true;
@@ -737,7 +794,9 @@
             status(profileStatus, 'Your details are ready.', 'success');
             status(addressStatus, profile.checkout_shipping_address ? 'Your saved delivery address is ready to edit.' : 'Add a delivery address to reuse it at checkout.', 'info');
             const params = new URLSearchParams(window.location.search || '');
-            selectSection(sectionNames.includes(params.get('section')) ? params.get('section') : params.has('order') ? 'orders' : 'personal');
+            const requested = params.get('section');
+            if (requested === 'settings' || sectionNames.includes(requested) || params.has('order')) selectSection(requested === 'settings' || sectionNames.includes(requested) ? requested : 'orders');
+            if (api.ready && typeof api.ready.then === 'function') api.ready.then(renderRecommendations).catch(renderRecommendations);
             await loadOrders(activeUser, version, false);
             await loadAccountNotifications();
         } catch (error) {

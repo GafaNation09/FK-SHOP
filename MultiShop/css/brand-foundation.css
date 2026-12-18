@@ -1980,3 +1980,6 @@ body.kcbf-account--signed-in .kcbf-account-heading {
     .kcbf-shopping-auth-overlay { align-items: end; padding: 0.5rem; }
     .kcbf-shopping-auth-dialog { width: 100%; max-height: calc(100vh - 1rem); padding: 1.25rem 1rem; border-radius: 0.65rem 0.65rem 0.35rem 0.35rem; }
 }
+
+/* Keep business phone contact visible against the light contact panel. */
+.kcbf-contact-phone .kcbf-phone-link{color:#352b2d!important;text-decoration:underline;text-underline-offset:2px;font-weight:700}
