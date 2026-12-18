@@ -186,8 +186,20 @@
             <div class="col-lg-7 mb-5">
                 <div class="bg-light p-30">
                     <h4 class="mb-4">Contact Knit&amp;Crochet by Faith</h4>
-                    <div class="alert alert-info" role="status"><strong>Message form unavailable:</strong> no approved email-sending service is connected, so the site cannot accept or deliver form submissions. Please email or call us instead.</div>
-                    <p class="mb-3"><a class="btn btn-outline-primary" href="mailto:knitcrochetbyfaith@gmail.com?subject=Knit%26Crochet%20by%20Faith%20enquiry">Email Knit&amp;Crochet by Faith</a> <span class="small text-muted">(opens your email app; it does not send automatically)</span></p>
+                    <div class="alert" data-contact-status role="status" aria-live="polite" hidden></div>
+                    <form data-contact-form novalidate>
+                        <div class="form-row">
+                            <div class="form-group col-md-6"><label for="contact-full-name">Full name</label><input class="form-control" id="contact-full-name" name="full_name" maxlength="160" required></div>
+                            <div class="form-group col-md-6"><label for="contact-email">Email address</label><input class="form-control" id="contact-email" name="email" type="email" maxlength="320" required></div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group col-md-6"><label for="contact-telephone">Phone number <span class="text-muted">(optional)</span></label><input class="form-control" id="contact-telephone" name="telephone" type="tel" maxlength="40"></div>
+                            <div class="form-group col-md-6"><label for="contact-enquiry">Enquiry type</label><select class="custom-select" id="contact-enquiry" name="enquiry_type" required><option value="product">Product enquiry</option><option value="custom">Custom crochet order</option><option value="order">Existing order</option><option value="payment">Payment issue</option><option value="delivery">Delivery enquiry</option><option value="general">General enquiry</option></select></div>
+                        </div>
+                        <div class="form-group"><label for="contact-message">Message</label><textarea class="form-control" id="contact-message" name="message" rows="6" minlength="10" maxlength="4000" required></textarea></div>
+                        <button class="btn btn-primary" type="submit">Submit message</button>
+                        <p class="small text-muted mt-3 mb-0">Your message is stored securely for the store team. Email delivery is not claimed unless separately configured.</p>
+                    </form>
                 </div>
             </div>
             <div class="col-lg-5 mb-5">
@@ -306,6 +318,7 @@
     <script src="js/pages/currency.js"></script>
     <script src="js/pages/site-settings.js"></script>
     <script src="js/pages/commerce.js"></script>
+    <script src="js/pages/contact.js"></script>
 </body>
 
 </html>
