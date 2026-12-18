@@ -26,6 +26,17 @@ function cleanText(value: unknown, max: number): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : ''
 }
 
+function redactedProviderRejection(payload: any, httpStatus: number): { summary: string; providerStatus: string | null; providerCode: string | null } {
+  const message = cleanText(payload?.message || payload?.error || payload?.data?.message, 240).replace(/[\r\n]+/g, ' ')
+  const providerStatus = cleanText(payload?.data?.status, 80).toLowerCase() || null
+  const providerCode = cleanText(payload?.data?.code || payload?.code, 80) || null
+  const parts = [`HTTP ${httpStatus}`]
+  if (providerCode) parts.push(`code=${providerCode}`)
+  if (providerStatus) parts.push(`status=${providerStatus}`)
+  if (message) parts.push(message)
+  return { summary: parts.join(': ').slice(0, 500), providerStatus, providerCode }
+}
+
 async function authenticate(request: Request, url: string, anonKey: string): Promise<AuthContext> {
   const header = request.headers.get('authorization') || ''
   const match = header.match(/^Bearer\s+(.+)$/i)
@@ -353,7 +364,17 @@ Deno.serve(async (request: Request) => {
     const data = payload?.data || {}
     const providerReference = typeof data.reference === 'string' && data.reference.length <= 200 ? data.reference : ''
     if (response.status >= 400 && response.status < 500) {
+      const rejection = redactedProviderRejection(payload, response.status)
+      console.warn(JSON.stringify({
+        event: 'paystack_charge_rejected',
+        provider_http_status: response.status,
+        provider_status: rejection.providerStatus,
+        provider_code: rejection.providerCode,
+        provider_message: rejection.summary,
+        provider_reference_present: Boolean(providerReference),
+      }))
       await admin.rpc('record_paystack_initiation_v1', { p_transaction_id: checkout.transaction_id, p_provider_reference: providerReference || null, p_result: 'rejected' })
+      await admin.from('payment_transactions').update({ failure_reason: rejection.summary }).eq('id', checkout.transaction_id).eq('provider', PAYSTACK_PROVIDER)
       return json(502, { order, error: 'Paystack could not start the M-Pesa prompt. No successful payment was recorded.' }, origin)
     }
     if (!response.ok || payload?.status !== true || !providerReference || providerReference !== reference) {
