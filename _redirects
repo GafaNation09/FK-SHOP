@@ -16,6 +16,9 @@ https://www.knitcrochetbyfaith.co.ke/* https://knitcrochetbyfaith.co.ke/:splat 3
 /multishop/faq /multishop/faq.html 301!
 /multishop/faq/ /multishop/faq.html 301!
 
+# Route sitemap product chunks through the deployed function; the page number remains in the public XML URL.
+/sitemap-products-:page.xml /.netlify/functions/sitemap-products?page=:page 200!
+
 # Resolve the existing clean product URL format to the dynamic product page.
 /multishop/product/:slug /multishop/detail.html?product=:slug 200
 /MultiShop/product/:slug /MultiShop/detail.html?product=:slug 200
