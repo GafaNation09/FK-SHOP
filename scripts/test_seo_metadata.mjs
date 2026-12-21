@@ -29,6 +29,8 @@ assert.match(detail, /<meta id="product-robots" name="robots" content="index,fol
 const detailJs = await readFile(resolve(root, 'MultiShop/js/pages/detail.js'), 'utf8');
 assert.match(detailJs, /setRobots\('index,follow'\)/, 'published product details stay indexable after metadata rendering');
 assert.match(detailJs, /setRobots\('noindex,nofollow'\)/, 'missing product details are excluded from indexing');
+assert.match(detailJs, /new URL\('\/multishop\/product\//, 'runtime product metadata uses clean product canonicals');
+assert.match(detailJs, /loading="eager" fetchpriority="high"/, 'primary product imagery is not lazy-loaded');
 const home = await readFile(resolve(root, 'MultiShop/index.html'), 'utf8');
 assert.doesNotMatch(home, /vendor-carousel|vendor-[1-8]\.jpg/,'unrelated template logos must not imply partnerships');
 assert.doesNotMatch(home, /offer-[12]\.jpg/,'campaign panels must use the verified crochet imagery rather than fashion photos');
@@ -73,4 +75,6 @@ for (const file of allHtml) {
 }
 const robots = await readFile(resolve(root, 'robots.txt'), 'utf8');
 assert.match(robots, /Sitemap: https:\/\/knitcrochetbyfaith\.co\.ke\/sitemap\.xml/);
+assert.match(robots, /Disallow: \/multishop\/account\.html/);
+assert.match(robots, /Disallow: \/multishop\/detail\.html/);
 console.log('PASS: unique public SEO metadata, single H1, private noindex, basic identity schema and sitemap discovery');

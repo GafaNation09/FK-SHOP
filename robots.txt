@@ -1,3 +1,11 @@
 User-agent: *
 Allow: /
+Disallow: /multishop/account.html
+Disallow: /multishop/cart.html
+Disallow: /multishop/checkout.html
+Disallow: /multishop/wishlist.html
+Disallow: /multishop/receipt.html
+Disallow: /multishop/admin/
+Disallow: /admin/
+Disallow: /multishop/detail.html
 Sitemap: https://knitcrochetbyfaith.co.ke/sitemap.xml

@@ -71,8 +71,9 @@ function setHiddenByAttribute(html, attribute, hidden) {
 }
 
 function setHeadElement(html, id, replacement) {
-    const updated = replaceElementById(html, id, replacement);
-    if (updated !== html) return updated;
+    const escapedId = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const existing = new RegExp('<(?:meta|link)\\b(?=[^>]*\\bid="' + escapedId + '")[^>]*>', 'i');
+    if (existing.test(html)) return html.replace(existing, replacement);
     return html.replace(/<\/head>/i, replacement + '</head>');
 }
 
@@ -145,9 +146,7 @@ export default async function productPage(request, context) {
         if (!product) product = await lookup('attributes', 'cs.' + JSON.stringify({ previousSlugs: [slug] }));
         if (!product) return withHeaders(404, '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Product not found | Knit&amp;Crochet by Faith</title></head><body><h1>Product not found</h1><p>This product is not currently published.</p><a href="/multishop/shop.html">Browse the shop</a></body></html>');
 
-        const canonicalUrl = new URL('/multishop/detail.html', SITE_ORIGIN);
-        canonicalUrl.searchParams.set('product', product.slug || slug);
-        const canonical = canonicalUrl.toString();
+        const canonical = new URL('/multishop/product/' + encodeURIComponent(product.slug || slug), SITE_ORIGIN).toString();
         if (product.slug && product.slug !== slug) {
             return withHeaders(301, '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Product moved | Knit&amp;Crochet by Faith</title></head><body><a href="' + htmlEscape(canonical) + '">Continue to the current product page</a></body></html>', {
                 Location: canonical,
@@ -229,7 +228,17 @@ export default async function productPage(request, context) {
             html = replaceElementInnerByAttribute(html, 'data-detail-image', imageMarkup);
         }
         const schemaTag = '<script id="product-jsonld" type="application/ld+json">' + jsonForScript(pageSchema) + '</script>';
-        html = html.replace(/<\/head>/i, schemaTag + '</head>');
+        const breadcrumbSchema = {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_ORIGIN + '/' },
+                { '@type': 'ListItem', position: 2, name: 'Shop', item: SITE_ORIGIN + '/multishop/shop.html' },
+                { '@type': 'ListItem', position: 3, name: productName, item: canonical }
+            ]
+        };
+        const breadcrumbTag = '<script id="product-breadcrumb-jsonld" type="application/ld+json">' + jsonForScript(breadcrumbSchema) + '</script>';
+        html = html.replace(/<\/head>/i, schemaTag + breadcrumbTag + '</head>');
         return withHeaders(200, html, {
             'Netlify-CDN-Cache-Control': 'public, s-maxage=300, stale-while-revalidate=300'
         });

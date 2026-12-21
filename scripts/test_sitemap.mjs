@@ -29,7 +29,10 @@ try {
   const xml = await response.text();
   assert.equal(calls[0].url.origin, 'https://knitcrochetbyfaith.co.ke', 'sitemap should fetch runtime config from the official origin');
   assert.match(xml, /https:\/\/knitcrochetbyfaith\.co\.ke\/multishop\//);
-  assert.match(xml, /https:\/\/knitcrochetbyfaith\.co\.ke\/multishop\/detail\.html\?product=published-crochet-bag/);
+  assert.match(xml, /https:\/\/knitcrochetbyfaith\.co\.ke\/multishop\/product\/published-crochet-bag/);
+  assert.match(xml, /multishop\/privacy\.html/);
+  assert.match(xml, /multishop\/terms\.html/);
+  assert.doesNotMatch(xml, /detail\.html\?product=/, 'sitemap must not publish legacy query product URLs');
   assert.doesNotMatch(xml, /account\.html|cart\.html|checkout\.html|wishlist\.html|admin/);
   assert.equal(calls.filter((call) => call.url.pathname === '/rest/v1/products').length, 1);
 
@@ -46,6 +49,7 @@ try {
   globalThis.fetch = originalFetch;
 }
 const staticSitemap = await readFile(resolve(root, 'sitemap.xml'), 'utf8');
-assert.match(staticSitemap, /detail\.html\?product=handmade-crochet-hat/, 'static sitemap must include the active product in canonical query form');
-assert.doesNotMatch(staticSitemap, /\/multishop\/product\//, 'static sitemap must not retain clean product-route canonicals');
-console.log('PASS: sitemap publishes only verified public routes and live published-product query URLs');
+assert.match(staticSitemap, /multishop\/privacy\.html/);
+assert.match(staticSitemap, /multishop\/terms\.html/);
+assert.doesNotMatch(staticSitemap, /detail\.html\?product=/, 'static sitemap must not retain legacy query product URLs');
+console.log('PASS: sitemap publishes only verified public routes and live published-product clean URLs');

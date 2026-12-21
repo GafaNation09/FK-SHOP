@@ -2,7 +2,15 @@
 'use strict';
 
 const SITE_ORIGIN = 'https://knitcrochetbyfaith.co.ke';
-const PUBLIC_PATHS = ['/', '/multishop/shop.html', '/multishop/contact.html', '/multishop/faq.html', '/multishop/help.html'];
+const PUBLIC_PATHS = [
+  '/',
+  '/multishop/shop.html',
+  '/multishop/contact.html',
+  '/multishop/faq.html',
+  '/multishop/help.html',
+  '/multishop/privacy.html',
+  '/multishop/terms.html'
+];
 
 function xmlEscape(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[character]);
@@ -50,7 +58,7 @@ export default async function sitemap(request) {
       if (!Array.isArray(rows)) throw new Error('Published product response invalid');
       for (const row of rows) {
         if (typeof row.slug === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.slug)) {
-          productUrls.push(SITE_ORIGIN + '/multishop/detail.html?product=' + encodeURIComponent(row.slug));
+          productUrls.push(SITE_ORIGIN + '/multishop/product/' + encodeURIComponent(row.slug));
         }
       }
       if (rows.length < pageSize) break;

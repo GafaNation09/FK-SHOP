@@ -22,9 +22,7 @@
     function updateProductMetadata(product) {
         setRobots('index,follow');
         const slug = String(product.slug || product.id || '');
-        const canonicalUrl = new URL('/multishop/detail.html', 'https://knitcrochetbyfaith.co.ke');
-        canonicalUrl.searchParams.set('product', slug);
-        const canonical = canonicalUrl.toString();
+        const canonical = new URL('/multishop/product/' + encodeURIComponent(slug), 'https://knitcrochetbyfaith.co.ke').toString();
         const title = (product.name || 'Product') + ' | Knit&Crochet by Faith';
         const description = String(product.shortDescription || product.short_description || product.description ||
             'View this handmade product from Knit&Crochet by Faith.').replace(/\s+/g, ' ').trim().slice(0, 300);
@@ -144,7 +142,7 @@
         const url = api.safeImageUrl(source);
         if (url) {
             return '<img class="img-fluid w-100" data-detail-main-image src="' + api.escapeHtml(url) + '" alt="' +
-                api.escapeHtml(product.mainImageAlt || product.main_image_alt || primary.altText || primary.alt_text || product.name || 'Handmade crochet item') + '" loading="lazy">';
+                api.escapeHtml(product.mainImageAlt || product.main_image_alt || primary.altText || primary.alt_text || product.name || 'Handmade crochet item') + '" loading="eager" fetchpriority="high" decoding="async">';
         }
         return '<div class="kcbf-photo-placeholder kcbf-photo-placeholder--product" role="img" aria-label="Approved product photograph not yet supplied">' +
             '<i class="far fa-image" aria-hidden="true"></i><small>Approved product photo to be added</small></div>';
