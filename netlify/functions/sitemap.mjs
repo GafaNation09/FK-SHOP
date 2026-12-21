@@ -17,7 +17,7 @@ export default async function sitemap(request) {
     const productSitemaps = Math.max(1, Math.ceil(productUrls.length / PRODUCT_CHUNK_SIZE));
     const locations = [SITE_ORIGIN + '/sitemap-pages.xml'];
     for (let page = 1; page <= productSitemaps; page += 1) {
-      locations.push(SITE_ORIGIN + '/sitemap-products-' + page + '.xml');
+      locations.push(SITE_ORIGIN + '/sitemap-products.xml?page=' + page);
     }
     return xmlResponse(200, sitemapIndex(locations));
   } catch (error) {

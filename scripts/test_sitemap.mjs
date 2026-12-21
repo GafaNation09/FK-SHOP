@@ -9,7 +9,7 @@ const pagesModule = await import(pathToFileURL(resolve(root, 'netlify/functions/
 const productsModule = await import(pathToFileURL(resolve(root, 'netlify/functions/sitemap-products.mjs')).href);
 assert.equal(sitemapModule.config.path, '/sitemap.xml');
 assert.equal(pagesModule.config.path, '/sitemap-pages.xml');
-assert.equal(productsModule.config.path, '/sitemap-products-:page.xml');
+assert.equal(productsModule.config.path, '/sitemap-products.xml');
 
 const originalFetch = globalThis.fetch;
 let catalogue = [];
@@ -47,9 +47,9 @@ try {
   assert.equal(response.status, 200);
   let xml = await response.text();
   assert.match(xml, /sitemap-pages\.xml/);
-  assert.match(xml, /sitemap-products-1\.xml/);
-  assert.doesNotMatch(xml, /sitemap-products-2\.xml/);
-  response = await productsModule.default(new Request('https://knitcrochetbyfaith.co.ke/sitemap-products-1.xml'), { params: { page: '1' } });
+  assert.match(xml, /sitemap-products\.xml\?page=1/);
+  assert.doesNotMatch(xml, /sitemap-products\.xml\?page=2/);
+  response = await productsModule.default(new Request('https://knitcrochetbyfaith.co.ke/sitemap-products.xml?page=1'));
   xml = await response.text();
   assert.equal(response.status, 200);
   assert.match(xml, /product\/published-crochet-bag/);
@@ -62,7 +62,7 @@ try {
     xml = await response.text();
     assert.equal(response.status, 200);
     assert.equal((xml.match(/<sitemap>/g) || []).length, 2, `${count} products should fit in one product sitemap`);
-    response = await productsModule.default(new Request('https://knitcrochetbyfaith.co.ke/sitemap-products-1.xml'), { params: { page: '1' } });
+    response = await productsModule.default(new Request('https://knitcrochetbyfaith.co.ke/sitemap-products.xml?page=1'));
     xml = await response.text();
     assert.equal((xml.match(/<url>/g) || []).length, count);
   }
@@ -72,13 +72,13 @@ try {
   xml = await response.text();
   assert.equal(response.status, 200);
   assert.equal((xml.match(/<sitemap>/g) || []).length, 7, '50,001 products should split into six product sitemaps plus public pages');
-  assert.match(xml, /sitemap-products-6\.xml/);
-  assert.doesNotMatch(xml, /sitemap-products-7\.xml/);
+  assert.match(xml, /sitemap-products\.xml\?page=6/);
+  assert.doesNotMatch(xml, /sitemap-products\.xml\?page=7/);
 
-  response = await productsModule.default(new Request('https://knitcrochetbyfaith.co.ke/sitemap-products-1.xml'), { params: { page: '1' } });
+  response = await productsModule.default(new Request('https://knitcrochetbyfaith.co.ke/sitemap-products.xml?page=1'));
   xml = await response.text();
   assert.equal((xml.match(/<url>/g) || []).length, 10000);
-  response = await productsModule.default(new Request('https://knitcrochetbyfaith.co.ke/sitemap-products-6.xml'), { params: { page: '6' } });
+  response = await productsModule.default(new Request('https://knitcrochetbyfaith.co.ke/sitemap-products.xml?page=6'));
   xml = await response.text();
   assert.equal((xml.match(/<url>/g) || []).length, 1);
 
@@ -96,6 +96,6 @@ try {
 const staticSitemap = await readFile(resolve(root, 'sitemap.xml'), 'utf8');
 assert.match(staticSitemap, /<sitemapindex/);
 assert.match(staticSitemap, /sitemap-pages\.xml/);
-assert.match(staticSitemap, /sitemap-products-1\.xml/);
+assert.match(staticSitemap, /sitemap-products\.xml\?page=1/);
 assert.doesNotMatch(staticSitemap, /detail\.html\?product=/, 'static sitemap must not retain legacy query product URLs');
 console.log('PASS: scalable sitemap index, chunked product sitemaps, eligibility filters, and 50,001-product split simulation');

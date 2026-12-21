@@ -7,7 +7,7 @@ import {
   xmlResponse
 } from './lib/sitemap-catalog.mjs';
 
-export const config = { path: '/sitemap-products-:page.xml', method: 'GET' };
+export const config = { path: '/sitemap-products.xml', method: 'GET' };
 
 export default async function sitemapProducts(request, context) {
   if (request.method !== 'GET') return xmlResponse(405, '<?xml version="1.0"?><error>Method not allowed</error>');
